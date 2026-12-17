@@ -75,7 +75,7 @@ msg.innerHTML=`<div class="wb-backdrop"></div><form class="msg-box" novalidate>
 <label class="msg-label" for="msg-name">Tu nombre</label>
 <input id="msg-name" type="text" maxlength="100" autocomplete="name" placeholder="Ingresa tu nombre">
 <p class="msg-error" role="alert" hidden></p>
-<div class="msg-actions"><button type="button" class="msg-cancel">Cancelar</button><button type="submit" class="msg-send" disabled><span class="msg-plane" aria-hidden="true"></span>Enviar mensaje</button></div>
+<div class="msg-actions fx-single"><button type="submit" class="msg-send" disabled><span class="msg-plane" aria-hidden="true"></span>Enviar mensaje</button></div>
 </div>
 <div class="msg-done" hidden><div class="msg-check" aria-hidden="true">✓</div><h3>¡Gracias por tu mensaje!</h3><p class="msg-sub">María Clara y Esteban lo recibirán con mucho cariño.</p><button type="button" class="msg-cancel msg-close-done">Cerrar</button></div>
 </form>`;
