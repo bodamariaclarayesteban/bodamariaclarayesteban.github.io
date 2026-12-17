@@ -369,10 +369,10 @@ body.env-showing .lang-switch{position:fixed;z-index:2100}
 .env-intro.is-open .env-seal{animation:none;transform:translate(-50%,-50%) scale(.2) rotate(-20deg);opacity:0;transition:transform 1.1s cubic-bezier(.45,0,.25,1),opacity .9s ease .15s}
 .env-intro.is-open .env-hint,.env-intro.is-open .env-eyebrow,.env-intro.is-open .env-orn{opacity:0;transition:opacity 1.2s ease}
 /* 2. La solapa se abre despacio */
-.env-intro.is-flap .env-flap{transform:perspective(900px) rotateX(180deg);background:linear-gradient(0deg,#dcc8a8,#d2bb96);transition:transform 1.8s cubic-bezier(.45,.05,.25,1),background 1s ease .6s}
-.env-intro.is-flap .env-flap-wrap{z-index:1;transition:z-index 0s linear .9s}
+.env-intro.is-flap .env-flap{transform:perspective(900px) rotateX(180deg);background:linear-gradient(0deg,#dcc8a8,#d2bb96);transition:transform 1.4s cubic-bezier(.45,.05,.25,1),background .8s ease .5s}
+.env-intro.is-flap .env-flap-wrap{z-index:1;transition:z-index 0s linear .7s}
 /* 3. La tarjeta sale del sobre */
-.env-intro.is-letter .env-letter{transform:translateY(-58%);transition:transform 2.2s cubic-bezier(.33,0,.15,1)}
+.env-intro.is-letter .env-letter{transform:translateY(-58%);transition:transform 1.8s cubic-bezier(.33,0,.15,1)}
 /* 4. Fundido hacia la página */
 .env-intro.is-gone{transition:opacity 2.4s cubic-bezier(.45,0,.25,1),visibility 0s linear 2.4s}
 .env-intro.is-gone .env-stage{transform:scale(1.06);opacity:0;transition:transform 2.8s cubic-bezier(.33,0,.2,1),opacity 2s ease .2s}

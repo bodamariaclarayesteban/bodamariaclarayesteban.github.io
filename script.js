@@ -25,10 +25,10 @@ if(envIntro){
     music.play().catch(musicFallback);
     envIntro.classList.add('is-open');envBtn.setAttribute('aria-expanded','true');
     // Apertura por etapas: sello → solapa → tarjeta → fundido a la página
-    setTimeout(()=>envIntro.classList.add('is-flap'),700);
-    setTimeout(()=>envIntro.classList.add('is-letter'),2100);
-    setTimeout(()=>{unlockScroll();window.scrollTo(0,0);envIntro.classList.add('is-gone');document.body.classList.add('env-reveal');document.body.classList.remove('env-showing')},4700);
-    setTimeout(()=>{envIntro.remove();document.body.classList.remove('env-reveal')},8200);
+    setTimeout(()=>envIntro.classList.add('is-flap'),600);
+    setTimeout(()=>envIntro.classList.add('is-letter'),1700);
+    setTimeout(()=>{unlockScroll();window.scrollTo(0,0);envIntro.classList.add('is-gone');document.body.classList.add('env-reveal');document.body.classList.remove('env-showing')},3700);
+    setTimeout(()=>{envIntro.remove();document.body.classList.remove('env-reveal')},7200);
   };
   envBtn.addEventListener('click',openEnvelope);
   envIntro.addEventListener('click',e=>{if(!e.target.closest('.env,.lang-switch'))openEnvelope()});
