@@ -1,0 +1,8 @@
+services:
+  web:
+    build: .
+    image: boda-web:latest
+    container_name: boda-web
+    ports:
+      - "${PUERTO:-8080}:80"
+    restart: unless-stopped
