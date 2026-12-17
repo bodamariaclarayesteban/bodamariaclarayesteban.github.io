@@ -170,6 +170,10 @@ const I18N_EN={
   'No pudimos subir todas tus fotos. Las que tienen ✓ ya se subieron; inténtalo de nuevo o':'We couldn\u2019t upload all your photos. Those marked ✓ are uploaded; try again or',
   '¡Gracias por compartir!':'Thank you for sharing!',
   'Tus fotos ya están en la colección de María Clara y Esteban.':'Your photos are now in María Clara and Esteban\u2019s collection.',
+  // Sobre de bienvenida
+  'ESTÁS INVITADO A NUESTRA BODA':'YOU ARE INVITED TO OUR WEDDING',
+  'Toca el sello para abrir':'Tap the seal to open',
+  'Abrir invitación':'Open invitation',
   // Textos dinámicos y accesibilidad
   '♪ Reproducir canción':'♪ Play song',
   '♪ Pausar canción':'♪ Pause song',
