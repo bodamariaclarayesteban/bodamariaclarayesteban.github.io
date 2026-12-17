@@ -26,9 +26,9 @@ document.body.appendChild(musicBtn);refreshMusicBtn();
 const actionButtons=document.querySelectorAll('.actions button');
 const openOnClick=(button,url)=>button.addEventListener('click',()=>window.open(url,'_blank','noopener,noreferrer'));
 const modal=document.createElement('div');modal.className='wb-modal';modal.setAttribute('role','dialog');modal.setAttribute('aria-modal','true');
-modal.innerHTML='<div class="wb-backdrop"></div><div class="wb-box"><button type="button" class="wb-close" aria-label="Cerrar">&times;</button><div class="wb-loading">Cargando…</div></div>';
+modal.innerHTML='<div class="wb-backdrop"></div><div class="wb-box"><div class="wb-head"><span class="wb-title"></span><button type="button" class="wb-close" aria-label="Cerrar">&times;</button></div><div class="wb-body"><div class="wb-loading">Cargando…</div></div></div>';
 document.body.appendChild(modal);
-const wbBox=modal.querySelector('.wb-box'),loading=modal.querySelector('.wb-loading');
+const wbBox=modal.querySelector('.wb-body'),loading=modal.querySelector('.wb-loading'),wbTitle=modal.querySelector('.wb-title');
 // Las páginas de Wedibox se precargan en segundo plano para que la ventana abra al instante
 const frames={};let activeFrame=null;
 const getFrame=url=>{
@@ -40,17 +40,24 @@ const getFrame=url=>{
 const closeModal=()=>{modal.classList.remove('open');unlockScroll();
   // Tras cerrar, se recarga en segundo plano para que la próxima vez empiece de cero y ya esté lista
   const f=activeFrame;setTimeout(()=>{if(!modal.classList.contains('open')&&f){f.dataset.loaded='';f.src=f.src}},400)};
-const openModal=url=>{const f=getFrame(url);activeFrame=f;Object.values(frames).forEach(x=>x.classList.toggle('active',x===f));loading.hidden=f.dataset.loaded==='1';modal.classList.add('open');lockScroll();modal.querySelector('.wb-close').focus({preventScroll:true})};
-const preloadWedibox=()=>['https://www.wedibox.com/w/rsvp/recLJMHzNBgcsm53','https://www.wedibox.com/w/share/recLJMHzNBgcsm53'].forEach(getFrame);
+const openModal=(url,title)=>{wbTitle.textContent=t(title||'');modal.setAttribute('aria-label',t(title||''));const f=getFrame(url);activeFrame=f;Object.values(frames).forEach(x=>x.classList.toggle('active',x===f));loading.hidden=f.dataset.loaded==='1';modal.classList.add('open');lockScroll();modal.querySelector('.wb-close').focus({preventScroll:true})};
+const preloadWedibox=()=>{if(!OWN_RSVP)getFrame('https://www.wedibox.com/w/rsvp/recLJMHzNBgcsm53');if(!OWN_PHOTOS)getFrame('https://www.wedibox.com/w/share/recLJMHzNBgcsm53');
+  // Los datos del evento (preguntas, horario) se piden por adelantado para que los formularios propios abran listos
+  if(OWN_RSVP||OWN_PHOTOS)getWbEvent().catch(()=>{})};
 const schedulePreload=()=>setTimeout(()=>('requestIdleCallback' in window?requestIdleCallback(preloadWedibox,{timeout:3000}):preloadWedibox()),800);
 document.readyState==='complete'?schedulePreload():window.addEventListener('load',schedulePreload,{once:true});
 modal.querySelector('.wb-close').addEventListener('click',closeModal);
 modal.querySelector('.wb-backdrop').addEventListener('click',closeModal);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&modal.classList.contains('open'))closeModal()});
-const openInModal=(button,url)=>button.addEventListener('click',()=>openModal(url));
-openInModal(actionButtons[0],'https://www.wedibox.com/w/rsvp/recLJMHzNBgcsm53');
+const openInModal=(button,url,title)=>button.addEventListener('click',()=>openModal(url,title));
+// Formularios propios de confirmación y fotos: se activan cuando su envío a Wedibox esté conectado
+// (RSVP_SUBMIT y PHOTO_UPLOAD, más abajo). Mientras tanto se pueden probar abriendo la página con ?nuevo
+const RSVP_READY=false,PHOTOS_READY=false;
+const PREVIEW_OWN_FORMS=new URLSearchParams(location.search).has('nuevo');
+const OWN_RSVP=RSVP_READY||PREVIEW_OWN_FORMS,OWN_PHOTOS=PHOTOS_READY||PREVIEW_OWN_FORMS;
+if(!OWN_RSVP)openInModal(actionButtons[0],'https://www.wedibox.com/w/rsvp/recLJMHzNBgcsm53','Confirmación de asistencia');
 openOnClick(actionButtons[1],'https://www.google.com/maps?q=-3.0708380,-79.0237660');
-openInModal(actionButtons[2],'https://www.wedibox.com/w/share/recLJMHzNBgcsm53');
+if(!OWN_PHOTOS)openInModal(actionButtons[2],'https://www.wedibox.com/w/share/recLJMHzNBgcsm53','Subir fotos');
 // "Dejar un mensaje": formulario propio que envía el mensaje al libro de visitas de Wedibox
 const WB_SHARE='https://www.wedibox.com/w/share/recLJMHzNBgcsm53';
 const WB_API='https://api-v2.wedibox.com/v2/event/message/add';
@@ -88,11 +95,225 @@ msgForm.addEventListener('submit',async e=>{
     const r=await fetch(WB_API,{method:'POST',headers:{'Content-Type':'application/json','x-api-key':WB_KEY},body:JSON.stringify({eventId:WB_EVENT,message:msgText.value.trim(),owner:msgName.value.trim(),userId:null,isAnonymous:false})});
     if(!r.ok)throw new Error(r.status);
     msg.querySelector('.msg-form').hidden=true;msg.querySelector('.msg-done').hidden=false;
+    // Tras enviar con éxito, la ventana se cierra sola después de unos segundos
+    setTimeout(()=>{if(msg.classList.contains('open')&&!msg.querySelector('.msg-done').hidden)closeMsg()},2500);
   }catch(err){
     msgError.innerHTML=t('No pudimos enviar tu mensaje. Inténtalo de nuevo o')+' <a href="'+WB_SHARE+'" target="_blank" rel="noopener noreferrer">'+t('déjalo en Wedibox')+'</a>.';msgError.hidden=false;msgValidate();
   }finally{msgSend.classList.remove('sending')}
 });
 actionButtons[3].addEventListener('click',openMsg);
+
+// ===== Piezas comunes de los formularios propios =====
+const WB_V2='https://api-v2.wedibox.com/v2',WB_RSVP_PAGE='https://www.wedibox.com/w/rsvp/recLJMHzNBgcsm53';
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const wbPost=async(path,body)=>{
+  const r=await fetch(WB_V2+path,{method:'POST',headers:{'Content-Type':'application/json','x-api-key':WB_KEY},body:JSON.stringify(body)});
+  const data=await r.json().catch(()=>({}));
+  if(!r.ok)throw Object.assign(new Error(data.message||String(r.status)),{status:r.status});
+  return data;
+};
+// Datos del evento (preguntas del RSVP, horario, límites de fotos): se piden una vez y se reutilizan
+let wbEventPromise=null;
+const getWbEvent=()=>wbEventPromise||(wbEventPromise=fetch(WB_V2+'/event/slug/recLJMHzNBgcsm53',{headers:{'x-api-key':WB_KEY}})
+  .then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).catch(e=>{wbEventPromise=null;throw e}));
+const fxModal=(cls,label)=>{
+  const m=document.createElement('div');m.className='wb-modal msg-modal '+cls;m.setAttribute('role','dialog');m.setAttribute('aria-modal','true');m.setAttribute('aria-label',label);
+  m.innerHTML='<div class="wb-backdrop"></div><div class="msg-box fx-box"><button type="button" class="fx-x" aria-label="Cerrar">&times;</button><div class="fx-body"></div></div>';
+  document.body.appendChild(m);return m;
+};
+const fxOpen=m=>{m.classList.add('open');lockScroll();m.querySelector('.msg-box').scrollTop=0};
+const fxClose=m=>{m.classList.remove('open');if(document.activeElement)document.activeElement.blur();unlockScroll()};
+const fxWire=(m,onClose)=>{
+  const close=()=>{fxClose(m);onClose&&onClose()};
+  m.querySelector('.fx-x').addEventListener('click',close);m.querySelector('.wb-backdrop').addEventListener('click',close);
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&m.classList.contains('open'))close()});
+  return close;
+};
+const fxDone=(title,sub)=>`<div class="msg-done"><div class="msg-check" aria-hidden="true">✓</div><h3>${esc(t(title))}</h3><p class="msg-sub">${esc(t(sub))}</p><button type="button" class="msg-cancel fx-close-done">${esc(t('Cerrar'))}</button></div>`;
+// Selector con el estilo de la página (reemplaza al <select> nativo, que en el teléfono abre la ventana del sistema)
+const makeSelect=(options,placeholder,initial,onChange)=>{
+  const w=document.createElement('div');w.className='fx-select';
+  w.innerHTML='<button type="button" class="fx-select-btn" aria-haspopup="listbox" aria-expanded="false"><span class="fx-select-val"></span><span class="lang-caret" aria-hidden="true"></span></button><ul class="fx-select-list" role="listbox" hidden></ul>';
+  const btn=w.querySelector('button'),val=w.querySelector('.fx-select-val'),list=w.querySelector('ul');let value=initial||'';
+  const render=()=>{val.textContent=value?t(value):t(placeholder);w.classList.toggle('empty',!value);list.querySelectorAll('li').forEach(li=>li.setAttribute('aria-selected',String(li.dataset.value===value)))};
+  const outside=e=>{if(!w.contains(e.target))close()};
+  const open=()=>{list.hidden=false;btn.setAttribute('aria-expanded','true');w.classList.add('open');(list.querySelector('[aria-selected=true]')||list.firstElementChild)?.focus({preventScroll:true});document.addEventListener('pointerdown',outside,true)};
+  const close=()=>{list.hidden=true;btn.setAttribute('aria-expanded','false');w.classList.remove('open');document.removeEventListener('pointerdown',outside,true)};
+  options.forEach(o=>{const li=document.createElement('li');li.setAttribute('role','option');li.dataset.value=o;li.tabIndex=-1;li.innerHTML='<span>'+esc(t(o))+'</span><span class="fx-tick" aria-hidden="true">✓</span>';
+    li.addEventListener('click',()=>{value=o;render();close();btn.focus({preventScroll:true});onChange(o)});list.appendChild(li)});
+  btn.addEventListener('click',()=>list.hidden?open():close());
+  btn.addEventListener('keydown',e=>{if(e.key==='ArrowDown'&&list.hidden){e.preventDefault();open()}});
+  list.addEventListener('keydown',e=>{const items=[...list.children],i=items.indexOf(document.activeElement);
+    if(e.key==='ArrowDown'){e.preventDefault();items[Math.min(i+1,items.length-1)].focus()}
+    else if(e.key==='ArrowUp'){e.preventDefault();items[Math.max(i-1,0)].focus()}
+    else if(e.key==='Enter'||e.key===' '){e.preventDefault();document.activeElement.click()}
+    else if(e.key==='Escape'||e.key==='Tab'){e.stopPropagation();close();if(e.key==='Escape')btn.focus()}});
+  render();return w;
+};
+
+// ===== Confirmación de asistencia: réplica del flujo de Wedibox (lista de invitados) =====
+// Envío final: falta conectarlo. Hace falta ver una vez qué datos espera Wedibox (una confirmación de prueba).
+// Debe ser una función async (datos) => respuesta; al tenerla, también se pone RSVP_READY=true arriba.
+const RSVP_SUBMIT=null;
+const rs=fxModal('fx-rsvp','Confirmación de asistencia'),rsBody=rs.querySelector('.fx-body');
+let rsState=null,rsStep='search',rsTimer=null;
+const rsReset=()=>{rsState={query:'',matches:null,match:null,guests:[],email:'',phone:'',answers:{},searching:false,error:''};rsStep='search'};
+const closeRs=fxWire(rs,()=>clearTimeout(rsTimer));
+const guestName=g=>[g.firstName,g.lastName].filter(Boolean).join(' ').trim();
+const rsSteps=ev=>{const s=['search','group'];const r=ev?.features?.rsvp||{};if(r.email!==false||r.phone!==false)s.push('contact');s.push('attend');
+  if((r.customQuestions||[]).length&&rsState.guests.some(g=>g.attending===true))s.push('questions');return s};
+const rsHead=(kicker,title,sub)=>`<p class="fx-kicker">${esc(t(kicker))}</p><h3>${esc(t(title))}</h3>${sub?`<p class="msg-sub">${esc(sub)}</p>`:''}<hr>`;
+const rsActions=(back,next,nextDisabled)=>`<p class="msg-error" role="alert"${rsState.error?'':' hidden'}>${rsState.error}</p><div class="msg-actions"><button type="button" class="msg-cancel" data-act="${back?'back':'close'}">${esc(t(back?'Atrás':'Cancelar'))}</button><button type="button" class="msg-send" data-act="next"${nextDisabled?' disabled':''}>${esc(t(next))}</button></div>`;
+const rsRender=async()=>{
+  let ev=null;try{ev=await getWbEvent()}catch{}
+  const r=ev?.features?.rsvp||{},S=rsState;let h='';
+  if(rsStep==='search'){
+    h=rsHead('RSVP','Encuentra tu invitación',t('Ingresa tu nombre para encontrar tu invitación.'))+
+      `<label class="msg-label" for="rs-q">${esc(t('Tu nombre'))}</label><div class="fx-search"><input id="rs-q" type="text" autocomplete="name" maxlength="80" placeholder="${esc(t('Escribe tu nombre o apellido'))}" value="${esc(S.query)}"><button type="button" class="msg-send" data-act="search"${S.query.trim().length<2||S.searching?' disabled':''}>${esc(t(S.searching?'Buscando…':'Buscar'))}</button></div>`;
+    if(S.matches&&!S.matches.length)h+=`<p class="fx-note">${esc(t('No encontramos tu invitación. Revisa cómo escribiste tu nombre o prueba solo con tu apellido.'))}</p>`;
+    if(S.matches&&S.matches.length)h+='<ul class="fx-results">'+S.matches.map((m,i)=>`<li><button type="button" class="fx-match" data-match="${i}"><span class="fx-match-name">${esc(m.householdName||m.namedGuests.map(guestName).join(', '))}</span><span class="fx-match-sub">${esc(t('Hasta'))} ${m.allowedGuests} ${esc(t('invitado(s)'))}</span><span class="fx-arrow" aria-hidden="true">→</span></button></li>`).join('')+'</ul>';
+    h+=`<p class="fx-note fx-privacy">${esc(t('Solo aparece tu grupo. Nadie puede ver la lista de invitados.'))}</p>`+
+      `<p class="msg-error" role="alert"${S.error?'':' hidden'}>${S.error}</p><div class="msg-actions fx-single"><button type="button" class="msg-cancel" data-act="close">${esc(t('Cancelar'))}</button></div>`;
+  }else if(rsStep==='group'){
+    const m=S.match;
+    h=rsHead('TU GRUPO','¿Quién responde?',`${t('Tu invitación permite hasta')} ${m.allowedGuests} ${t('invitado(s)')}.`)+
+      `<button type="button" class="fx-link" data-act="research">${esc(t('¿No eres tú? Busca de nuevo'))}</button>`+
+      S.guests.map((g,i)=>`<div class="fx-guest"><p class="msg-label">${esc(t('Invitado'))} ${i+1}${i>=m.namedGuests.length?' '+esc(t('(opcional)')):''}</p><div class="fx-row"><input type="text" data-g="${i}" data-f="firstName" maxlength="60" autocomplete="${i?'off':'given-name'}" placeholder="${esc(t('Nombre'))}" value="${esc(g.firstName)}"><input type="text" data-g="${i}" data-f="lastName" maxlength="60" autocomplete="${i?'off':'family-name'}" placeholder="${esc(t('Apellido (opcional)'))}" value="${esc(g.lastName)}"></div></div>`).join('')+
+      rsActions(true,'Siguiente',!S.guests[0].firstName.trim());
+  }else if(rsStep==='contact'){
+    h=rsHead('CONTACTO','¿Dónde podemos contactarte?','')+
+      (r.email!==false?`<label class="msg-label" for="rs-email">${esc(t('Correo electrónico'))}</label><input id="rs-email" type="email" inputmode="email" autocomplete="email" maxlength="120" placeholder="${esc(t('tu@correo.com'))}" value="${esc(S.email)}">`:'')+
+      (r.phone!==false?`<label class="msg-label" for="rs-phone">${esc(t('Teléfono'))}</label><input id="rs-phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="30" placeholder="${esc(t('Ej. 0991234567'))}" value="${esc(S.phone)}">`:'')+
+      rsActions(true,'Siguiente',!rsContactOk(r));
+  }else if(rsStep==='attend'){
+    const sc=(r.eventSchedule||[])[0];
+    h=rsHead('ASISTENCIA','¿Nos acompañarás?','')+
+      (sc?`<div class="fx-schedule"><span>${esc(sc.date)}</span><span>${esc(sc.start)}</span><span>${esc(sc.location)}</span></div>`:'')+
+      rsGuests().map(({g,i})=>`<div class="fx-attend">${rsGuests().length>1?`<p class="msg-label">${esc(guestName(g))}</p>`:''}<div class="fx-choices"><button type="button" class="fx-choice${g.attending===true?' on':''}" data-attend="${i}" data-v="1" aria-pressed="${g.attending===true}">${esc(t('Acepto con alegría'))}</button><button type="button" class="fx-choice fx-no${g.attending===false?' on':''}" data-attend="${i}" data-v="0" aria-pressed="${g.attending===false}">${esc(t('Declino con pena'))}</button></div></div>`).join('')+
+      rsActions(true,rsSteps(ev).includes('questions')?'Siguiente':'Enviar confirmación',rsGuests().some(({g})=>g.attending===null));
+  }else if(rsStep==='questions'){
+    h=rsHead('UNAS PREGUNTAS','¿Algo más que debamos saber?','')+(r.customQuestions||[]).map(q=>`<div class="fx-question" data-q="${esc(q.id)}"><p class="fx-q-title">${esc(q.title)}</p>`+
+      (q.perGuest?rsGuests().filter(({g})=>g.attending):[{g:null,i:'all'}]).map(({g,i})=>`<div class="fx-q-slot" data-slot="${i}">${g?`<p class="msg-label">${esc(guestName(g))}</p>`:''}</div>`).join('')+'</div>').join('')+
+      rsActions(true,'Enviar confirmación',!rsAnswersOk(r));
+  }else if(rsStep==='done'){
+    const yes=S.guests.some(g=>g.attending);
+    h=fxDone(yes?'¡Gracias por confirmar!':'Gracias por avisarnos',yes?'María Clara y Esteban te esperan con mucha ilusión.':'María Clara y Esteban te extrañarán.');
+  }
+  rsBody.innerHTML=h;
+  // Selectores de preguntas (se montan después porque son componentes con eventos)
+  rsBody.querySelectorAll('.fx-question').forEach(qEl=>{const q=r.customQuestions.find(x=>x.id===qEl.dataset.q);
+    qEl.querySelectorAll('.fx-q-slot').forEach(slot=>{const key=q.id+':'+slot.dataset.slot;
+      slot.appendChild(makeSelect((q.options||[]).map(o=>o.label),'Selecciona una opción',S.answers[key],v=>{S.answers[key]=v;rsRefreshNext(r)}))})});
+  const first=rsBody.querySelector('input:not([type=hidden])');if(first&&!isTouch)setTimeout(()=>first.focus({preventScroll:true}),60);
+};
+const rsGuests=()=>rsState.guests.map((g,i)=>({g,i})).filter(({g})=>g.firstName.trim());
+const rsContactOk=r=>{const S=rsState;const mail=/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;return (r.email===false||mail.test(S.email.trim()))&&(r.phone===false||!S.phone.trim()||S.phone.replace(/\D/g,'').length>=7)};
+const rsAnswersOk=r=>(r.customQuestions||[]).every(q=>(q.perGuest?rsGuests().filter(({g})=>g.attending).map(({i})=>i):['all']).every(i=>rsState.answers[q.id+':'+i]));
+const rsRefreshNext=r=>{const b=rsBody.querySelector('[data-act=next]');if(!b)return;
+  b.disabled=rsStep==='group'?!rsState.guests[0].firstName.trim():rsStep==='contact'?!rsContactOk(r):rsStep==='questions'?!rsAnswersOk(r):b.disabled};
+const rsSearch=async()=>{const S=rsState,q=S.query.trim();if(q.length<2||S.searching)return;
+  S.searching=true;S.error='';rsRender();
+  try{
+    // Igual que Wedibox: se busca el nombre completo y luego cada palabra, sin repetir invitaciones
+    const terms=[q,...q.split(/\s+/).filter(w=>w.length>=3&&w.toLowerCase()!==q.toLowerCase())];const seen=new Map();
+    for(const term of terms){const {matches=[]}=await wbPost('/rsvp/lookup',{eventId:WB_EVENT,query:term});matches.forEach(m=>seen.has(m.inviteId)||seen.set(m.inviteId,m));if(seen.size&&term===q)break}
+    S.matches=[...seen.values()].slice(0,8);
+  }catch(e){S.matches=null;S.error=esc(t('No pudimos buscar tu invitación. Revisa tu conexión e inténtalo de nuevo.'))}
+  S.searching=false;rsRender();
+};
+const rsSubmit=async btn=>{const S=rsState;btn.disabled=true;btn.classList.add('sending');S.error='';
+  try{
+    if(!RSVP_SUBMIT)throw Object.assign(new Error('not-connected'),{notConnected:true});
+    await RSVP_SUBMIT({eventId:WB_EVENT,inviteId:S.match.inviteId,respondedGuestId:S.match.respondedGuestId,email:S.email.trim(),phone:S.phone.trim(),
+      guests:rsGuests().map(({g,i})=>({firstName:g.firstName.trim(),lastName:g.lastName.trim(),attending:g.attending,answers:Object.fromEntries(Object.entries(S.answers).filter(([k])=>k.endsWith(':'+i)||k.endsWith(':all')).map(([k,v])=>[k.split(':')[0],v]))}))});
+    rsStep='done';await rsRender();rsTimer=setTimeout(()=>{if(rs.classList.contains('open')&&rsStep==='done')closeRs()},3000);
+  }catch(e){
+    S.error=e.notConnected?esc(t('La confirmación en línea aún no está conectada.'))+' <a href="'+WB_RSVP_PAGE+'" target="_blank" rel="noopener noreferrer">'+esc(t('Confirma en Wedibox'))+'</a>.'
+      :esc(t('No pudimos enviar tu confirmación. Inténtalo de nuevo o'))+' <a href="'+WB_RSVP_PAGE+'" target="_blank" rel="noopener noreferrer">'+esc(t('confirma en Wedibox'))+'</a>.';
+    const el=rsBody.querySelector('.msg-error');el.innerHTML=S.error;el.hidden=false;btn.disabled=false;
+  }finally{btn.classList.remove('sending')}
+};
+rsBody.addEventListener('input',e=>{const el=e.target,S=rsState;
+  if(el.id==='rs-q'){S.query=el.value;S.error='';const b=rsBody.querySelector('[data-act=search]');if(b)b.disabled=S.query.trim().length<2||S.searching}
+  else if(el.dataset.g){S.guests[+el.dataset.g][el.dataset.f]=el.value}
+  else if(el.id==='rs-email')S.email=el.value;else if(el.id==='rs-phone')S.phone=el.value;
+  getWbEvent().then(ev=>rsRefreshNext(ev.features.rsvp||{})).catch(()=>{});
+});
+rsBody.addEventListener('keydown',e=>{if(e.key!=='Enter'||e.target.tagName!=='INPUT')return;e.preventDefault();
+  if(e.target.id==='rs-q')rsSearch();else{const b=rsBody.querySelector('[data-act=next]');if(b&&!b.disabled)b.click()}});
+rsBody.addEventListener('click',async e=>{const el=e.target.closest('button');if(!el)return;const S=rsState;
+  let ev=null;try{ev=await getWbEvent()}catch{}const steps=rsSteps(ev),idx=steps.indexOf(rsStep);
+  if(el.classList.contains('fx-close-done')||el.dataset.act==='close')return closeRs();
+  if(el.dataset.act==='search')return rsSearch();
+  if(el.dataset.act==='research'){S.error='';rsStep='search';return rsRender()}
+  if(el.dataset.match!==undefined){const m=S.matches[+el.dataset.match];S.match=m;S.answers={};S.error='';
+    const n=Math.max(1,m.allowedGuests||1,m.namedGuests.length);
+    S.guests=Array.from({length:n},(_,i)=>({firstName:m.namedGuests[i]?.firstName||'',lastName:m.namedGuests[i]?.lastName||'',attending:null}));
+    rsStep='group';return rsRender()}
+  if(el.dataset.attend!==undefined){S.guests[+el.dataset.attend].attending=el.dataset.v==='1';S.error='';
+    // Solo cambia el estado visual de los botones, sin redibujar todo
+    rsBody.querySelectorAll(`[data-attend="${el.dataset.attend}"]`).forEach(b=>{const on=b===el;b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on))});
+    const next=rsBody.querySelector('[data-act=next]');next.disabled=rsGuests().some(({g})=>g.attending===null);
+    next.textContent=t(rsSteps(ev).includes('questions')?'Siguiente':'Enviar confirmación');return}
+  if(el.dataset.act==='back'){S.error='';rsStep=steps[Math.max(0,idx-1)];return rsRender()}
+  if(el.dataset.act==='next'){if(el.disabled)return;S.error='';
+    if(idx===steps.length-1)return rsSubmit(el);
+    rsStep=steps[idx+1];rsRender();rs.querySelector('.msg-box').scrollTop=0}
+});
+const openRs=()=>{clearTimeout(rsTimer);rsReset();rsRender();fxOpen(rs)};
+if(OWN_RSVP)actionButtons[0].addEventListener('click',openRs);
+
+// ===== Subir fotos: réplica de la página "Compartir fotos" de Wedibox =====
+// Subida: falta conectarla. Hace falta ver una vez cómo sube Wedibox (enlace firmado de S3 y registro de la foto).
+// Debe ser una función async (archivo, nombre, alAvanzar) => respuesta; al tenerla, también se pone PHOTOS_READY=true arriba.
+const PHOTO_UPLOAD=null;
+const PH_MAX_FILES=30,PH_MAX_MB=25;
+const ph=fxModal('fx-photos','Subir fotos'),phBody=ph.querySelector('.fx-body');
+let phFiles=[],phBusy=false,phTimer=null;
+const closePh=fxWire(ph,()=>{clearTimeout(phTimer);if(!phBusy)phClear()});
+const phClear=()=>{phFiles.forEach(f=>URL.revokeObjectURL(f.url));phFiles=[]};
+const phRender=(state='pick',info='')=>{
+  if(state==='done'){phBody.innerHTML=fxDone('¡Gracias por compartir!','Tus fotos ya están en la colección de María Clara y Esteban.');return}
+  phBody.innerHTML=`<p class="fx-kicker">${esc(t('COMPARTIR FOTOS'))}</p><h3>${esc(t('Comparte lo que capturaste'))}</h3><p class="msg-sub">${esc(t('Tus fotos van directo a la colección de la pareja.'))}</p><hr>
+<label class="fx-drop${phFiles.length?' has-files':''}"><input type="file" accept="image/*" multiple hidden><span class="fx-drop-icon" aria-hidden="true"></span><span class="fx-drop-title">${esc(t(phFiles.length?'Agregar más fotos':'Elegir fotos'))}</span><span class="fx-drop-sub">${esc(t(isTouch?'Desde tu galería o la cámara':'Haz clic o arrastra tus fotos aquí'))}</span></label>
+${phFiles.length?`<p class="fx-count">${phFiles.length} ${esc(t(phFiles.length===1?'foto seleccionada':'fotos seleccionadas'))}</p><ul class="fx-thumbs">${phFiles.map((f,i)=>`<li class="${f.status||''}"><img src="${f.url}" alt=""><button type="button" class="fx-remove" data-rm="${i}" aria-label="${esc(t('Quitar foto'))}"${phBusy?' disabled':''}>&times;</button>${f.status==='up'?'<span class="fx-thumb-ok" aria-hidden="true">✓</span>':''}</li>`).join('')}</ul>`:''}
+<label class="msg-label" for="ph-name">${esc(t('Tu nombre (opcional)'))}</label><input id="ph-name" type="text" maxlength="100" autocomplete="name" placeholder="${esc(t('Ingresa tu nombre'))}" value="${esc(phBody.dataset.name||'')}">
+${state==='busy'?`<div class="fx-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${info}"><span style="width:${info}%"></span></div>`:''}
+<p class="msg-error" role="alert"${state==='error'?'':' hidden'}>${state==='error'?info:''}</p>
+<div class="msg-actions"><button type="button" class="msg-cancel" data-act="close"${phBusy?' disabled':''}>${esc(t('Cancelar'))}</button><button type="button" class="msg-send" data-act="upload"${!phFiles.length||phBusy?' disabled':''}>${esc(t(phBusy?'Subiendo…':'Subir fotos'))}</button></div>`;
+};
+const phAdd=list=>{let skipped=0;
+  for(const file of list){if(phFiles.length>=PH_MAX_FILES){skipped++;continue}
+    if(!/^image\//.test(file.type)||file.size>PH_MAX_MB*1048576){skipped++;continue}
+    if(phFiles.some(f=>f.file.name===file.name&&f.file.size===file.size))continue;
+    phFiles.push({file,url:URL.createObjectURL(file)})}
+  phRender(skipped?'error':'pick',skipped?esc(t('Algunos archivos no se agregaron: solo fotos de hasta')+' '+PH_MAX_MB+' MB, '+t('máximo')+' '+PH_MAX_FILES+' '+t('por envío')+'.'):'');
+};
+const phUpload=async()=>{if(!phFiles.length||phBusy)return;
+  const name=(phBody.querySelector('#ph-name')?.value||'').trim();phBody.dataset.name=name;
+  if(!PHOTO_UPLOAD){phRender('error',esc(t('La subida en línea aún no está conectada.'))+' <a href="'+WB_SHARE+'" target="_blank" rel="noopener noreferrer">'+esc(t('Súbelas en Wedibox'))+'</a>.');return}
+  phBusy=true;let done=0;const pending=phFiles.filter(f=>f.status!=='up');
+  phRender('busy',0);
+  try{
+    for(const f of pending){await PHOTO_UPLOAD(f.file,name,p=>{const v=Math.round((done+p)/pending.length*100);const bar=phBody.querySelector('.fx-progress span');if(bar)bar.style.width=v+'%'});
+      f.status='up';done++;phRender('busy',Math.round(done/pending.length*100))}
+    phBusy=false;phClear();phRender('done');phTimer=setTimeout(()=>{if(ph.classList.contains('open'))closePh()},3000);
+  }catch(e){phBusy=false;phRender('error',esc(t('No pudimos subir todas tus fotos. Las que tienen ✓ ya se subieron; inténtalo de nuevo o'))+' <a href="'+WB_SHARE+'" target="_blank" rel="noopener noreferrer">'+esc(t('súbelas en Wedibox'))+'</a>.')}
+};
+phBody.addEventListener('change',e=>{if(e.target.type==='file'){phBody.dataset.name=phBody.querySelector('#ph-name')?.value||'';phAdd(e.target.files)}});
+phBody.addEventListener('input',e=>{if(e.target.id==='ph-name')phBody.dataset.name=e.target.value});
+phBody.addEventListener('click',e=>{const el=e.target.closest('button');if(!el)return;
+  if(el.classList.contains('fx-close-done')||el.dataset.act==='close')return closePh();
+  if(el.dataset.act==='upload')return phUpload();
+  if(el.dataset.rm!==undefined){const [f]=phFiles.splice(+el.dataset.rm,1);URL.revokeObjectURL(f.url);phRender()}});
+// Arrastrar y soltar en computador
+['dragenter','dragover'].forEach(n=>phBody.addEventListener(n,e=>{if(phBusy)return;e.preventDefault();phBody.querySelector('.fx-drop')?.classList.add('over')}));
+['dragleave','drop'].forEach(n=>phBody.addEventListener(n,e=>{e.preventDefault();phBody.querySelector('.fx-drop')?.classList.remove('over')}));
+phBody.addEventListener('drop',e=>{if(!phBusy&&e.dataTransfer?.files?.length)phAdd(e.dataTransfer.files)});
+const openPh=()=>{clearTimeout(phTimer);if(!phBusy){phClear();phBody.dataset.name='';phRender()}fxOpen(ph)};
+if(OWN_PHOTOS)actionButtons[2].addEventListener('click',openPh);
+// Al cambiar de idioma con una ventana abierta, se redibuja en el idioma nuevo
+document.addEventListener('langchange',()=>{if(rs.classList.contains('open'))rsRender();if(ph.classList.contains('open')&&!phBusy)phRender()});
 // Idioma: al cambiar se actualizan también los textos que crea el script
 document.addEventListener('langchange',()=>{refreshMusicBtn();msgError.hidden=true});
 initLangSwitch();
