@@ -362,6 +362,8 @@ body.env-showing .lang-switch{position:fixed;z-index:2100}
 .env-petals{position:absolute;inset:0;pointer-events:none}
 .env-petal{position:absolute;top:-30px;width:12px;height:16px;border-radius:80% 0 80% 0;background:linear-gradient(135deg,#f1d8cc,#e0b9a6);opacity:.7;animation:envFall linear infinite}
 .env-petal.gold{width:6px;height:6px;border-radius:50%;background:#d4b373;opacity:.6}
+.env-petal.leaf{width:9px;height:19px;border-radius:0 100% 0 100%;background:linear-gradient(160deg,#c9d3b6,#9fae86);opacity:.75}
+.env-petal.leaf2{width:14px;height:9px;border-radius:100% 0 100% 0;background:linear-gradient(120deg,#d8c38f,#b8925a);opacity:.65}
 @keyframes envFall{to{transform:translate3d(var(--dx,40px),110vh,0) rotate(var(--r,540deg))}}
 /* Abriendo */
 .env-intro.is-open .env{animation:none;cursor:default;transform:translateY(0);transition:transform 1.2s ease}
