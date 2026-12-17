@@ -15,19 +15,20 @@ const musicFallback=()=>{['click','pointerdown','keydown','touchend'].forEach(e=
 // Sobre de bienvenida: al abrirlo suena la canción y se muestra la página
 const envIntro=document.getElementById('envIntro');
 if(envIntro){
-  const envBtn=document.getElementById('envBtn'),reduce=window.matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const envBtn=document.getElementById('envBtn');
   lockScroll();music.load();
   const petals=envIntro.querySelector('.env-petals');
-  if(!reduce)for(let i=0;i<16;i++){const p=document.createElement('span');p.className='env-petal'+(i%3===0?' gold':'');p.style.left=Math.random()*100+'%';p.style.animationDuration=(9+Math.random()*9)+'s';p.style.animationDelay=(-Math.random()*16)+'s';p.style.setProperty('--dx',(Math.random()*160-80)+'px');p.style.setProperty('--r',(Math.random()*720-360)+'deg');petals.appendChild(p)}
+  for(let i=0;i<16;i++){const p=document.createElement('span');p.className='env-petal'+(i%3===0?' gold':'');p.style.left=Math.random()*100+'%';p.style.animationDuration=(9+Math.random()*9)+'s';p.style.animationDelay=(-Math.random()*16)+'s';p.style.setProperty('--dx',(Math.random()*160-80)+'px');p.style.setProperty('--r',(Math.random()*720-360)+'deg');petals.appendChild(p)}
   const openEnvelope=()=>{
     if(envIntro.classList.contains('is-open'))return;
     // play() dentro del mismo clic para que el celular permita el audio
     music.play().catch(musicFallback);
     envIntro.classList.add('is-open');envBtn.setAttribute('aria-expanded','true');
-    const step=reduce?0:1;
-    // La página aparece mientras el sobre se desvanece (fundido cruzado)
-    setTimeout(()=>{unlockScroll();window.scrollTo(0,0);envIntro.classList.add('is-gone');document.body.classList.add('env-reveal');document.body.classList.remove('env-showing')},1500*step);
-    setTimeout(()=>{envIntro.remove();document.body.classList.remove('env-reveal')},3400*step+50);
+    // Apertura por etapas: sello → solapa → tarjeta → fundido a la página
+    setTimeout(()=>envIntro.classList.add('is-flap'),700);
+    setTimeout(()=>envIntro.classList.add('is-letter'),2100);
+    setTimeout(()=>{unlockScroll();window.scrollTo(0,0);envIntro.classList.add('is-gone');document.body.classList.add('env-reveal');document.body.classList.remove('env-showing')},4700);
+    setTimeout(()=>{envIntro.remove();document.body.classList.remove('env-reveal')},8200);
   };
   envBtn.addEventListener('click',openEnvelope);
   envIntro.addEventListener('click',e=>{if(!e.target.closest('.env,.lang-switch'))openEnvelope()});
