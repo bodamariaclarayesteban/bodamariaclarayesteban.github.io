@@ -20,20 +20,79 @@ if(envIntro){
   const petals=envIntro.querySelector('.env-petals');
   const kinds=['','','leaf','gold','','leaf','leaf2',''];
   for(let i=0;i<40;i++){const p=document.createElement('span');const k=kinds[i%kinds.length];p.className='env-petal'+(k?' '+k:'');p.style.scale=(.7+Math.random()*.6).toFixed(2);p.style.left=Math.random()*100+'%';p.style.animationDuration=(9+Math.random()*9)+'s';p.style.animationDelay=(-Math.random()*16)+'s';p.style.setProperty('--dx',(Math.random()*160-80)+'px');p.style.setProperty('--r',(Math.random()*720-360)+'deg');petals.appendChild(p)}
+  // Apertura controlada fotograma a fotograma: aunque el teléfono se salte cuadros o el navegador
+  // no pinte una transición, cada pieza se calcula según el tiempo transcurrido y siempre llega a su sitio.
+  const $=sel=>envIntro.querySelector(sel);
+  const envEl=$('.env'),stage=$('.env-stage'),flap=$('.env-flap'),flapWrap=$('.env-flap-wrap'),flapShadow=$('.env-flap-shadow'),
+        shadeOut=$('.flap-out .flap-shape'),shadeIn=$('.flap-in .flap-shape'),letter=$('.env-letter'),
+        sealL=$('.seal-half.l'),sealR=$('.seal-half.r');
+  const clamp=v=>v<0?0:v>1?1:v,prog=(t,a,d)=>clamp((t-a)/d);
+  const easeIO=x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2,easeOut=x=>1-Math.pow(1-x,3),easeIn=x=>x*x*x;
+  // Tiempos (ms desde el toque)
+  const T={sealEnd:850,flapA:350,flapD:1000,letA:1250,letD:1400,reveal:2850,fadeD:2100,end:5300};
+  const shade=(el,o)=>el.style.setProperty('--shade',o.toFixed(3));
+  let t0=0,rise=-58,revealed=false,finished=false,raf=0;
+  const reveal=()=>{
+    if(revealed)return;revealed=true;
+    unlockScroll();window.scrollTo(0,0);
+    document.body.classList.add('env-reveal');document.body.classList.remove('env-showing');
+    try{music.currentTime=0}catch(e){}music.play().catch(musicFallback);
+  };
+  const finish=()=>{
+    if(finished)return;finished=true;cancelAnimationFrame(raf);reveal();
+    envIntro.classList.add('is-gone');envIntro.remove();
+    setTimeout(()=>document.body.classList.remove('env-reveal'),3000);
+  };
+  const frame=t=>{
+    // Toque: el sobre se hunde un poco
+    const pr=prog(t,0,450);envEl.style.transform='scale('+(1-.015*Math.sin(pr*Math.PI))+')';
+    // Sello: se parte y las mitades se separan
+    const ps=easeOut(prog(t,0,800)),so=1-prog(t,250,600);
+    sealL.style.transform='translate3d('+(-16*ps)+'px,'+(10*ps)+'px,0) rotate('+(-16*ps)+'deg)';
+    sealR.style.transform='translate3d('+(16*ps)+'px,'+(10*ps)+'px,0) rotate('+(16*ps)+'deg)';
+    sealL.style.opacity=sealR.style.opacity=so;
+    // Solapa: gira en 3D; por encima de la carta hasta pasar los 90°
+    const ang=180*easeIO(prog(t,T.flapA,T.flapD));
+    flap.style.transform='perspective(1100px) rotateX('+ang+'deg)';
+    flapWrap.style.zIndex=ang<90?5:1;
+    flapShadow.style.opacity=1-clamp(ang/50);
+    shade(shadeOut,.3*clamp(ang/90));shade(shadeIn,.28*(1-clamp((ang-90)/90)));
+    // Carta: sale del sobre, sube un poco de más y se asienta
+    const over=rise-4;
+    const pl=prog(t,T.letA,T.letD);
+    const y=pl<.78?over*easeOut(pl/.78):over+(rise-over)*easeIO((pl-.78)/.22);
+    letter.style.transform='translate3d(0,'+y+'%,0)';
+    letter.style.boxShadow='0 '+(-1-5*pl)+'px '+(4+14*pl)+'px #712e12'+(pl>0?'1f':'10');
+    // Fundido hacia la página
+    if(t>=T.reveal)reveal();
+    const pf=prog(t,T.reveal,T.fadeD);
+    envIntro.style.opacity=1-easeIO(pf);
+    stage.style.transform='scale('+(1+.06*easeOut(prog(t,T.reveal,2400)))+')';
+    stage.style.opacity=1-prog(t,T.reveal+150,1800);
+    if(t>=T.reveal+T.fadeD+100)return finish();
+    raf=requestAnimationFrame(now=>frame(now-t0));
+  };
   const openEnvelope=()=>{
     if(envIntro.classList.contains('is-open'))return;
-    // Se desbloquea el audio en silencio dentro del clic (necesario en iPhone) y suena al mostrarse la página
-    let revealed=false;music.muted=true;
-    music.play().then(()=>{if(!revealed){music.pause();music.currentTime=0}}).catch(()=>{});
+    // iPhone solo deja sonar audio que se inició en un toque: se inicia y se pausa al instante (sin sonido)
+    // para desbloquearlo, y suena de verdad cuando aparece la página
+    music.play().catch(()=>{});music.pause();
     envIntro.classList.add('is-open');envBtn.setAttribute('aria-expanded','true');
-    // Apertura por etapas: sello → solapa → tarjeta → fundido a la página
-    setTimeout(()=>envIntro.classList.add('is-flap'),600);
-    setTimeout(()=>envIntro.classList.add('is-letter'),1700);
-    setTimeout(()=>{unlockScroll();window.scrollTo(0,0);envIntro.classList.add('is-gone');document.body.classList.add('env-reveal');document.body.classList.remove('env-showing');revealed=true;music.currentTime=0;music.muted=false;music.play().catch(musicFallback)},3700);
-    setTimeout(()=>{envIntro.remove();document.body.classList.remove('env-reveal')},7200);
+    envIntro.style.transition='none';
+    rise=parseFloat(getComputedStyle(letter).getPropertyValue('--rise'))||-58;
+    t0=performance.now();frame(0);
+    // Respaldo: si el navegador deja de dibujar (pestaña oculta, ahorro de energía) igual se muestra la página
+    setTimeout(reveal,T.reveal+1500);
+    setTimeout(finish,T.end+2500);
   };
-  envBtn.addEventListener('click',openEnvelope);
-  envIntro.addEventListener('click',e=>{if(!e.target.closest('.env,.lang-switch'))openEnvelope()});
+  // En pantallas táctiles se abre al levantar el dedo (touchend) y no se espera al "click": algunos teléfonos
+  // no generan el click después de haber deslizado el dedo por la pantalla, y el sobre no se abría
+  let tx=0,ty=0,moved=false;
+  envIntro.addEventListener('touchstart',e=>{const p=e.touches[0];tx=p.clientX;ty=p.clientY;moved=false},{passive:true});
+  envIntro.addEventListener('touchmove',e=>{const p=e.touches[0];if(Math.abs(p.clientX-tx)+Math.abs(p.clientY-ty)>14)moved=true},{passive:true});
+  envIntro.addEventListener('touchend',e=>{if(moved||e.touches.length)return;e.preventDefault();openEnvelope()});
+  // Ratón y teclado
+  envIntro.addEventListener('click',openEnvelope);
 }else{music.play().catch(musicFallback)}
 const musicBtn=document.createElement('button');musicBtn.type='button';musicBtn.setAttribute('aria-label','Reproducir o pausar canción');musicBtn.textContent='♪ Música';
 musicBtn.className='music-btn';
