@@ -167,3 +167,7 @@ body.modal-lock{position:fixed;left:0;right:0;overflow:hidden}
 #planner .planner-profile .planner-phone{vertical-align:-3.2px}
 @media (min-width:601px){#planner .planner-profile .planner-phone{vertical-align:-4.2px}}
 #activities .place-icon{transform:translateY(1px)}
+
+/* Dress Code, Regalos y Ceremonia: misma letra que las tarjetas de "Cómo llegar", sin negrita */
+#dress .dress-body p,#ceremony .ceremony-details p{font:400 14px/1.5 'Abhaya Libre',serif;color:#712e12}
+@media (max-width:600px){#dress .dress-body p,#ceremony .ceremony-details p{font-size:15px}}
