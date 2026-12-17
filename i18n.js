@@ -1,4 +1,4 @@
-// Traducción Español -> English. Las claves son el texto original en español tal como aparece en la página.
+﻿// Traducción Español -> English. Las claves son el texto original en español tal como aparece en la página.
 const I18N_EN={
   // Portada
   'BIENVENIDOS A NUESTRA BODA':'WELCOME TO OUR WEDDING',
@@ -43,6 +43,9 @@ const I18N_EN={
   'La “Casa Cordero”, ahora conocida como Mansión Alcázar, es una valiosa propiedad histórica en Cuenca, Ecuador.':'“Casa Cordero”, now known as Mansión Alcázar, is a treasured historic property in Cuenca, Ecuador.',
   'Casa Firenza Hotel & Suites Boutique se encuentra en Cuenca y ofrece alojamiento de 5 estrellas con terraza, restaurante y bar.':'Casa Firenza Hotel & Suites Boutique is located in Cuenca and offers 5-star accommodation with a terrace, restaurant and bar.',
   'QUÉ HACER':'THINGS TO DO',
+  'HOSPEDAJE':'ACCOMMODATION',
+  'RESTAURANTES':'RESTAURANTS',
+  'QUÉ HACER EN CUENCA':'THINGS TO DO IN CUENCA',
   'Clima en Cuenca':'Weather in Cuenca',
   'Restaurante Bogoli':'Bogoli Restaurant',
   'Restaurante Dos Sucres':'Dos Sucres Restaurant',
