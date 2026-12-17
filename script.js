@@ -321,3 +321,32 @@ document.addEventListener('langchange',()=>{refreshMusicBtn();msgError.hidden=tr
 initLangSwitch();
 let savedLang='es';try{savedLang=localStorage.getItem('lang')||'es'}catch(e){}
 applyLang(savedLang);
+
+// Menú: se desplaza suavemente de derecha a izquierda, en bucle
+(()=>{
+  const nav=document.getElementById('tabs');
+  let hover=false,touching=false,resumeAt=performance.now()+1500,last=0,acc=0;
+  const wait=ms=>{resumeAt=Math.max(resumeAt,performance.now()+ms)};
+  nav.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')hover=true});
+  nav.addEventListener('pointerleave',()=>{hover=false});
+  nav.addEventListener('touchstart',()=>{touching=true},{passive:true});
+  ['touchend','touchcancel'].forEach(n=>nav.addEventListener(n,()=>{touching=false;wait(3000)},{passive:true}));
+  nav.addEventListener('wheel',()=>wait(3000),{passive:true});
+  nav.addEventListener('click',()=>wait(5000));
+  nav.addEventListener('keydown',()=>wait(8000));
+  const step=now=>{
+    const dt=Math.min(now-(last||now),50);last=now;
+    if(!hover&&!touching&&now>=resumeAt){
+      acc+=dt*0.04; // 40 px por segundo
+      const px=Math.floor(acc);
+      if(px){
+        acc-=px;nav.scrollLeft+=px;
+        // La pestaña que ya salió por la izquierda pasa al final
+        const first=nav.firstElementChild,w=first.offsetWidth;
+        if(nav.scrollLeft>=w+parseFloat(getComputedStyle(nav).paddingLeft)){const x=nav.scrollLeft;nav.appendChild(first);nav.scrollLeft=x-w}
+      }
+    }
+    requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+})();
