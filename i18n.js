@@ -11,6 +11,9 @@ const I18N_EN={
   'Dress Code & Regalos':'Dress Code & Gifts',
   'Ceremónia y recepción':'Ceremony & Reception',
   'Actividades':'Activities',
+  'Cómo llegar':'Getting there',
+  'Hospedaje':'Accommodation',
+  'Qué hacer':'Things to do',
   'Historia de Amor':'Love Story',
   'Peluquerías':'Hair Salons',
   // Cuenta regresiva
