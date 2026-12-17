@@ -13,13 +13,13 @@ const startMusic=e=>{if(e&&e.target===musicBtn)return;music.play().catch(()=>{})
 music.addEventListener('play',()=>['click','pointerdown','keydown','touchend','scroll'].forEach(e=>document.removeEventListener(e,startMusic)),{once:true});
 music.play().catch(()=>{});
 ['click','pointerdown','keydown','touchend','scroll'].forEach(e=>document.addEventListener(e,startMusic));
-const musicBtn=document.createElement('button');musicBtn.type='button';musicBtn.setAttribute('aria-label','Reproducir o pausar música');musicBtn.textContent='♪ Música';
+const musicBtn=document.createElement('button');musicBtn.type='button';musicBtn.setAttribute('aria-label','Reproducir o pausar canción');musicBtn.textContent='♪ Música';
 musicBtn.className='music-btn';
 // En celular, al cambiar de app o bloquear la pantalla se pausa y luego se reanuda
 let resumeMusic=false;
 document.addEventListener('visibilitychange',()=>{if(document.hidden){resumeMusic=!music.paused;music.pause()}else if(resumeMusic){music.play().catch(()=>{})}});
 musicBtn.innerHTML='<span class="music-icon" aria-hidden="true"></span><span class="music-label"></span>';
-const refreshMusicBtn=()=>{musicBtn.querySelector('.music-label').textContent=t(music.paused?'♪ Reproducir música':'♪ Pausar música');musicBtn.querySelector('.music-icon').textContent=music.paused?'♪':'❚❚';musicBtn.setAttribute('aria-label',t(music.paused?'Reproducir música':'Pausar música'))};
+const refreshMusicBtn=()=>{musicBtn.querySelector('.music-label').textContent=t(music.paused?'♪ Reproducir canción':'♪ Pausar canción');musicBtn.querySelector('.music-icon').textContent=music.paused?'♪':'❚❚';musicBtn.setAttribute('aria-label',t(music.paused?'Reproducir canción':'Pausar canción'))};
 musicBtn.addEventListener('click',()=>{music.paused?music.play().catch(()=>{}):music.pause()});
 music.addEventListener('play',refreshMusicBtn);music.addEventListener('pause',refreshMusicBtn);
 document.body.appendChild(musicBtn);refreshMusicBtn();
