@@ -276,3 +276,14 @@ body.modal-lock{position:fixed;left:0;right:0;overflow:hidden}
 @media (prefers-reduced-motion:reduce){.fx-select-list{animation:none}}
 /* Las ventanas de formulario salen desde abajo con la altura de su contenido (no a pantalla completa como Wedibox) */
 @media (max-width:600px){.wb-modal.msg-modal{align-items:flex-end}}
+
+/* "Dejar un mensaje" en teléfono: pantalla completa con barra y X, igual que Confirmación y Subir fotos */
+.msg-note .msg-head{display:none}
+@media (max-width:600px),(max-height:500px) and (orientation:landscape){
+  .wb-modal.msg-note{padding:0;align-items:stretch}
+  .msg-note .msg-box{max-width:none;height:100vh;height:100dvh;max-height:none;border-radius:0;padding:0 0 calc(26px + env(safe-area-inset-bottom));background:#faf8f2;transform:translateY(32px)}
+  .msg-note.open .msg-box{transform:none}
+  .msg-note .msg-head{display:flex;position:sticky;top:0;z-index:2}
+  .msg-note .msg-form,.msg-note .msg-done{padding:28px 22px 0}
+  .msg-note .msg-form>h3{display:none}
+}

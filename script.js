@@ -63,8 +63,9 @@ const WB_SHARE='https://www.wedibox.com/w/share/recLJMHzNBgcsm53';
 const WB_API='https://api-v2.wedibox.com/v2/event/message/add';
 const WB_KEY='qYZ23Vk9MX65GYzSTTKht9E0gqAYpa5NfqBZbs29'; // clave pública que usa la propia web de Wedibox
 const WB_EVENT='93fb74f7-30a0-4b1a-9ed5-04b0f806af31';
-const msg=document.createElement('div');msg.className='wb-modal msg-modal';msg.setAttribute('role','dialog');msg.setAttribute('aria-modal','true');msg.setAttribute('aria-labelledby','msg-title');
+const msg=document.createElement('div');msg.className='wb-modal msg-modal msg-note';msg.setAttribute('role','dialog');msg.setAttribute('aria-modal','true');msg.setAttribute('aria-labelledby','msg-title');
 msg.innerHTML=`<div class="wb-backdrop"></div><form class="msg-box" novalidate>
+<div class="wb-head msg-head"><span class="wb-title">Dejar un mensaje</span><button type="button" class="wb-close" aria-label="Cerrar">&times;</button></div>
 <div class="msg-form">
 <h3 id="msg-title">Dejar un Mensaje</h3><p class="msg-sub">Comparte tus pensamientos y buenos deseos</p><hr>
 <p class="msg-label msg-center">¿Necesitas inspiración? Prueba una de estas:</p>
@@ -87,6 +88,7 @@ const closeMsg=()=>{msg.classList.remove('open');if(document.activeElement)docum
 const openMsg=()=>{msgForm.reset();msgValidate();msgError.hidden=true;msg.querySelector('.msg-form').hidden=false;msg.querySelector('.msg-done').hidden=true;msg.classList.add('open');lockScroll();if(!isTouch)setTimeout(()=>msgText.focus(),350)};
 msg.querySelectorAll('.msg-cancel').forEach(b=>b.addEventListener('click',closeMsg));
 msg.querySelector('.wb-backdrop').addEventListener('click',closeMsg);
+msg.querySelector('.wb-close').addEventListener('click',closeMsg);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&msg.classList.contains('open'))closeMsg()});
 msgForm.addEventListener('submit',async e=>{
   e.preventDefault();if(msgSend.disabled)return;

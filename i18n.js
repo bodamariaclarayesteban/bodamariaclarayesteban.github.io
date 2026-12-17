@@ -93,6 +93,7 @@ const I18N_EN={
   'Cargando…':'Loading…',
   'Confirmación de asistencia':'RSVP',
   'Subir fotos':'Upload photos',
+  'Dejar un mensaje':'Leave a message',
   // Formulario de confirmación de asistencia
   'Encuentra tu invitación':'Find your invitation',
   'Ingresa tu nombre para encontrar tu invitación.':'Enter your name to find your invitation.',
