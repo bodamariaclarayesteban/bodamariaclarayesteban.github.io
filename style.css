@@ -316,13 +316,13 @@ body.env-showing{overflow:hidden}
 body.env-showing .music-btn{opacity:0;pointer-events:none}
 .music-btn{transition:opacity .8s ease}
 body.env-showing .lang-switch{position:fixed;z-index:2100}
-.env-intro{--w:min(84vw,430px);position:fixed;inset:0;z-index:2000;display:grid;place-items:center;overflow:hidden;padding:24px 16px calc(24px + env(safe-area-inset-bottom));background:radial-gradient(ellipse at 50% 38%,#fbf8f0 0%,#f3edde 48%,#e8dcc6 100%);color:#712e12;touch-action:none;transition:opacity 1.1s ease,visibility 0s linear 1.1s}
+.env-intro{--w:min(84vw,430px);position:fixed;inset:0;z-index:2000;display:grid;place-items:center;overflow:hidden;padding:24px 16px calc(24px + env(safe-area-inset-bottom));background:radial-gradient(ellipse at 50% 38%,#fbf8f0 0%,#f3edde 48%,#e8dcc6 100%);color:#712e12;touch-action:none;transition:opacity 1.6s cubic-bezier(.4,0,.2,1),visibility 0s linear 1.6s}
 .env-intro:before{content:'';position:absolute;inset:14px;border:1px solid #c9a96e66;border-radius:4px;pointer-events:none}
 .env-intro:after{content:'';position:absolute;inset:20px;border:1px solid #c9a96e33;border-radius:2px;pointer-events:none}
 .env-intro.is-gone{opacity:0;visibility:hidden;pointer-events:none}
 .env-glow{position:absolute;width:140vmax;height:140vmax;left:50%;top:50%;transform:translate(-50%,-50%);background:radial-gradient(circle,#fff8e780 0%,transparent 45%);animation:envGlow 6s ease-in-out infinite alternate;pointer-events:none}
 @keyframes envGlow{to{transform:translate(-50%,-50%) scale(1.15);opacity:.6}}
-.env-stage{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;transition:transform 1.2s cubic-bezier(.6,0,.3,1),opacity 1s ease;animation:envIn 1.2s cubic-bezier(.2,.7,.2,1) both}
+.env-stage{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;transition:transform 1.8s cubic-bezier(.25,.1,.25,1),opacity 1.4s ease;animation:envIn 1.2s cubic-bezier(.2,.7,.2,1) both}
 @keyframes envIn{from{opacity:0;transform:translateY(24px)}}
 .env-eyebrow{margin:0 0 10px;font:400 12px/1.4 'Outfit',Arial,sans-serif;letter-spacing:.32em;color:#9f7159;padding-left:.32em}
 .env-orn{display:flex;align-items:center;gap:12px;margin:0 0 clamp(26px,6vh,46px);color:#b8925a}
@@ -334,7 +334,7 @@ body.env-showing .lang-switch{position:fixed;z-index:2100}
 .env:focus-visible .env-seal{box-shadow:0 0 0 4px #f3edde,0 0 0 6px #b8925a}
 .env-back,.env-front,.env-flap{position:absolute;left:0;width:100%}
 .env-back{inset:0;border-radius:6px;background:linear-gradient(160deg,#e9dcc4,#dcc8a8)}
-.env-letter{position:absolute;left:6%;right:6%;top:5%;height:92%;z-index:2;background:#fdfbf6;border-radius:4px;box-shadow:0 -2px 10px #712e1214;padding:7px;transition:transform 1.1s cubic-bezier(.5,0,.2,1) .55s}
+.env-letter{position:absolute;left:6%;right:6%;top:5%;height:92%;z-index:2;background:#fdfbf6;border-radius:4px;box-shadow:0 -2px 10px #712e1214;padding:7px;transition:transform 1.2s cubic-bezier(.3,0,.2,1) .45s}
 .env-letter-in{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;border:1px solid #c9a96e88;outline:1px solid #c9a96e44;outline-offset:-5px;border-radius:2px;color:#712e12;gap:2px}
 .env-letter-in small{font:400 clamp(8px,2.2vw,10px) 'Outfit',Arial,sans-serif;letter-spacing:.3em;color:#9f7159}
 .env-letter-in b{font:400 clamp(20px,6vw,30px)/1.05 'Cormorant Garamond',serif}
@@ -370,6 +370,12 @@ body.env-showing .lang-switch{position:fixed;z-index:2100}
 .env-intro.is-open .env-flap-wrap{z-index:1}
 .env-intro.is-open .env-letter{transform:translateY(-58%)}
 .env-intro.is-open .env-hint,.env-intro.is-open .env-eyebrow,.env-intro.is-open .env-orn{opacity:0;transition:opacity .5s ease}
-.env-intro.is-zoom .env-stage{transform:scale(1.35) translateY(4%);opacity:0}
+.env-intro.is-gone .env-stage{transform:scale(1.08) translateY(-3%);opacity:0}
+.env-intro.is-gone .env-petals{opacity:0;transition:opacity 1s ease}
+body.env-showing .hero,body.env-showing #tabs,body.env-showing main{opacity:0}
+body.env-reveal .hero{animation:pageIn 1.8s cubic-bezier(.25,.1,.25,1) both}
+body.env-reveal #tabs,body.env-reveal main{animation:pageFade 1.8s ease .3s both}
+@keyframes pageIn{from{opacity:0;transform:scale(1.03)}to{opacity:1;transform:none}}
+@keyframes pageFade{from{opacity:0}to{opacity:1}}
 @media (max-height:600px){.env-intro{--w:min(70vw,330px)}.env-orn{margin-bottom:18px}.env-names{margin-top:20px}.env-hint{margin-top:14px}}
-@media (prefers-reduced-motion:reduce){.env,.env-seal,.env-glow,.env-hint,.env-hint-dot,.env-stage{animation:none!important}.env-petals{display:none}.env-letter,.env-flap,.env-stage{transition-duration:.01s!important;transition-delay:0s!important}}
+@media (prefers-reduced-motion:reduce){body.env-reveal .hero,body.env-reveal #tabs,body.env-reveal main,.env,.env-seal,.env-glow,.env-hint,.env-hint-dot,.env-stage{animation:none!important}.env-petals{display:none}.env-letter,.env-flap,.env-stage{transition-duration:.01s!important;transition-delay:0s!important}}
