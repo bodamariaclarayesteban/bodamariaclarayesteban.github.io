@@ -10,9 +10,30 @@ const unlockScroll=()=>{if(!document.body.classList.contains('modal-lock'))retur
 const isTouch=window.matchMedia('(hover:none)').matches;
 const music=new Audio('cancion.mp3');music.loop=true;music.preload='auto';music.setAttribute('playsinline','');
 const startMusic=e=>{if(e&&e.target===musicBtn)return;music.play().catch(()=>{})};
-music.addEventListener('play',()=>['click','pointerdown','keydown','touchend','scroll'].forEach(e=>document.removeEventListener(e,startMusic)),{once:true});
-music.play().catch(()=>{});
-['click','pointerdown','keydown','touchend','scroll'].forEach(e=>document.addEventListener(e,startMusic));
+// Respaldo: si el navegador no deja sonar la canción al abrir el sobre, empieza con la siguiente interacción
+const musicFallback=()=>{['click','pointerdown','keydown','touchend'].forEach(e=>document.addEventListener(e,startMusic));music.addEventListener('play',()=>['click','pointerdown','keydown','touchend'].forEach(e=>document.removeEventListener(e,startMusic)),{once:true})};
+// Entrada suave del volumen (en iPhone el volumen no se puede cambiar y suena directo)
+const fadeInMusic=()=>{music.volume=0;let v=0;const id=setInterval(()=>{v=Math.min(1,v+.05);try{music.volume=v}catch(e){}if(v>=1)clearInterval(id)},90)};
+// Sobre de bienvenida: al abrirlo suena la canción y se muestra la página
+const envIntro=document.getElementById('envIntro');
+if(envIntro){
+  const envBtn=document.getElementById('envBtn'),reduce=window.matchMedia('(prefers-reduced-motion:reduce)').matches;
+  lockScroll();
+  const petals=envIntro.querySelector('.env-petals');
+  if(!reduce)for(let i=0;i<16;i++){const p=document.createElement('span');p.className='env-petal'+(i%3===0?' gold':'');p.style.left=Math.random()*100+'%';p.style.animationDuration=(9+Math.random()*9)+'s';p.style.animationDelay=(-Math.random()*16)+'s';p.style.setProperty('--dx',(Math.random()*160-80)+'px');p.style.setProperty('--r',(Math.random()*720-360)+'deg');petals.appendChild(p)}
+  const openEnvelope=()=>{
+    if(envIntro.classList.contains('is-open'))return;
+    // play() dentro del mismo clic para que el celular permita el audio
+    fadeInMusic();music.play().catch(musicFallback);
+    envIntro.classList.add('is-open');envBtn.setAttribute('aria-expanded','true');
+    const step=reduce?0:1;
+    setTimeout(()=>envIntro.classList.add('is-zoom'),1900*step);
+    setTimeout(()=>{envIntro.classList.add('is-gone');document.body.classList.remove('env-showing');unlockScroll();window.scrollTo(0,0)},2400*step);
+    setTimeout(()=>envIntro.remove(),3600*step+50);
+  };
+  envBtn.addEventListener('click',openEnvelope);
+  envIntro.addEventListener('click',e=>{if(!e.target.closest('.env,.lang-switch'))openEnvelope()});
+}else{music.play().catch(musicFallback)}
 const musicBtn=document.createElement('button');musicBtn.type='button';musicBtn.setAttribute('aria-label','Reproducir o pausar canción');musicBtn.textContent='♪ Música';
 musicBtn.className='music-btn';
 // En celular, al cambiar de app o bloquear la pantalla se pausa y luego se reanuda
