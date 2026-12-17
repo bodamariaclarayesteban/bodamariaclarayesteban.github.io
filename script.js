@@ -18,16 +18,18 @@ if(envIntro){
   const envBtn=document.getElementById('envBtn');
   lockScroll();music.load();
   const petals=envIntro.querySelector('.env-petals');
-  for(let i=0;i<16;i++){const p=document.createElement('span');p.className='env-petal'+(i%3===0?' gold':'');p.style.left=Math.random()*100+'%';p.style.animationDuration=(9+Math.random()*9)+'s';p.style.animationDelay=(-Math.random()*16)+'s';p.style.setProperty('--dx',(Math.random()*160-80)+'px');p.style.setProperty('--r',(Math.random()*720-360)+'deg');petals.appendChild(p)}
+  const kinds=['','','leaf','gold','','leaf','leaf2',''];
+  for(let i=0;i<40;i++){const p=document.createElement('span');const k=kinds[i%kinds.length];p.className='env-petal'+(k?' '+k:'');p.style.scale=(.7+Math.random()*.6).toFixed(2);p.style.left=Math.random()*100+'%';p.style.animationDuration=(9+Math.random()*9)+'s';p.style.animationDelay=(-Math.random()*16)+'s';p.style.setProperty('--dx',(Math.random()*160-80)+'px');p.style.setProperty('--r',(Math.random()*720-360)+'deg');petals.appendChild(p)}
   const openEnvelope=()=>{
     if(envIntro.classList.contains('is-open'))return;
-    // play() dentro del mismo clic para que el celular permita el audio
-    music.play().catch(musicFallback);
+    // Se desbloquea el audio en silencio dentro del clic (necesario en iPhone) y suena al mostrarse la página
+    let revealed=false;music.muted=true;
+    music.play().then(()=>{if(!revealed){music.pause();music.currentTime=0}}).catch(()=>{});
     envIntro.classList.add('is-open');envBtn.setAttribute('aria-expanded','true');
     // Apertura por etapas: sello → solapa → tarjeta → fundido a la página
     setTimeout(()=>envIntro.classList.add('is-flap'),600);
     setTimeout(()=>envIntro.classList.add('is-letter'),1700);
-    setTimeout(()=>{unlockScroll();window.scrollTo(0,0);envIntro.classList.add('is-gone');document.body.classList.add('env-reveal');document.body.classList.remove('env-showing')},3700);
+    setTimeout(()=>{unlockScroll();window.scrollTo(0,0);envIntro.classList.add('is-gone');document.body.classList.add('env-reveal');document.body.classList.remove('env-showing');revealed=true;music.currentTime=0;music.muted=false;music.play().catch(musicFallback)},3700);
     setTimeout(()=>{envIntro.remove();document.body.classList.remove('env-reveal')},7200);
   };
   envBtn.addEventListener('click',openEnvelope);
