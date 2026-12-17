@@ -321,6 +321,3 @@ document.addEventListener('langchange',()=>{refreshMusicBtn();msgError.hidden=tr
 initLangSwitch();
 let savedLang='es';try{savedLang=localStorage.getItem('lang')||'es'}catch(e){}
 applyLang(savedLang);
-
-// Subsecciones dentro de Actividades (Cómo llegar / Hospedaje / Qué hacer)
-document.addEventListener('click',e=>{const b=e.target.closest('.sub-tabs button');if(!b)return;const group=b.closest('.sub-group');b.parentElement.querySelectorAll('button').forEach(x=>x.classList.toggle('active',x===b));group.querySelectorAll(':scope > .sub-pane').forEach(p=>{p.hidden=p.id!==b.dataset.sub})});

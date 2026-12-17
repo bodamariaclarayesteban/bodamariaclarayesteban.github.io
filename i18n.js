@@ -14,6 +14,9 @@ const I18N_EN={
   'Cómo llegar':'Getting there',
   'Hospedaje':'Accommodation',
   'Qué hacer':'Things to do',
+  'Restaurantes':'Restaurants',
+  'Qué hacer en Cuenca':'Things to do in Cuenca',
+  'Ver Sitio':'Visit website',
   'Historia de Amor':'Love Story',
   'Peluquerías':'Hair Salons',
   // Cuenta regresiva
