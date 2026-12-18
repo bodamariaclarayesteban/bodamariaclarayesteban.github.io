@@ -431,3 +431,58 @@ applyLang(savedLang);
   };
   requestAnimationFrame(step);
 })();
+
+// Clima actual de Cuenca (Open-Meteo, sin clave), se actualiza cada 15 minutos
+(()=>{
+  const card=document.querySelector('.weather-card');if(!card)return;
+  const $=s=>card.querySelector(s);
+  const URL_CLIMA='https://api.open-meteo.com/v1/forecast?latitude=-2.9001&longitude=-79.0059&current=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,weather_code,is_day&timezone=America%2FGuayaquil';
+  const cloud='<path d="M7 18h10a4 4 0 0 0 .6-7.96A6 6 0 0 0 6.1 9.6 4.2 4.2 0 0 0 7 18Z"/>';
+  const high='<path d="M7 15h10a4 4 0 0 0 .6-7.96A6 6 0 0 0 6.1 6.6 4.2 4.2 0 0 0 7 15Z"/>';
+  const ICONS={
+    sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.7l-1.4 1.4"/>',
+    moon:'<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"/>',
+    partly:'<path d="M9 2v1.5M3 8h1.5M4.8 3.8l1 1M13.2 3.8l-1 1M6.2 10.5A3.5 3.5 0 1 1 12.4 7.6"/><path d="M9 20h8.5a3.5 3.5 0 0 0 .5-6.96A5 5 0 0 0 8.4 13 3.6 3.6 0 0 0 9 20Z"/>',
+    cloud,
+    fog:high+'<path d="M5 18h14M7 21h10"/>',
+    rain:high+'<path d="m8 18-1 3M13 18l-1 3M18 18l-1 3"/>',
+    storm:high+'<path d="m13 16-3 4h4l-2 3"/>'
+  };
+  const describe=(c,day)=>{
+    if(c<=1)return['Despejado',day?'sun':'moon'];
+    if(c===2)return['Parcialmente nublado',day?'partly':'cloud'];
+    if(c===3)return['Nublado','cloud'];
+    if(c<=48)return['Neblina','fog'];
+    if(c<=57)return['Llovizna','rain'];
+    if(c>=95)return['Tormenta','storm'];
+    if((c>=71&&c<=77)||c===85||c===86)return['Nieve','rain'];
+    return['Lluvia','rain'];
+  };
+  let data=null,failed=false;
+  const render=()=>{
+    const status=$('.weather-status');
+    status.hidden=!!data;$('.weather-data').hidden=!data;
+    if(!data){status.textContent=t(failed?'No pudimos cargar el clima.':'Cargando…');return}
+    const [desc,icon]=describe(data.weather_code,data.is_day);
+    $('.weather-icon').innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">'+ICONS[icon]+'</svg>';
+    $('.weather-temp').textContent=Math.round(data.temperature_2m)+'°C';
+    $('.weather-desc').textContent=t(desc);
+    $('.weather-feels').textContent=Math.round(data.apparent_temperature)+'°C';
+    $('.weather-hum').textContent=Math.round(data.relative_humidity_2m)+'%';
+    $('.weather-wind').textContent=Math.round(data.wind_speed_10m)+' km/h';
+  };
+  const load=async()=>{
+    const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),10000);
+    try{
+      const res=await fetch(URL_CLIMA,{signal:ctrl.signal});
+      if(!res.ok)throw new Error(res.status);
+      const current=(await res.json()).current;
+      if(!current||typeof current.temperature_2m!=='number')throw new Error('sin datos');
+      data=current;failed=false;
+    }catch(e){failed=true}
+    finally{clearTimeout(timer)}
+    render();
+  };
+  document.addEventListener('langchange',render);
+  load();setInterval(load,15*60*1000);
+})();

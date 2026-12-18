@@ -33,6 +33,10 @@ const I18N_EN={
   '16H30':'4:30 PM',
   'Recepción: Hacienda Los Pinos':'Reception: Hacienda Los Pinos',
   'Distancia del evento: 30 minutos en vehículo':'Distance to the venue: 30 minutes by car',
+  // Clima
+  'Sensación':'Feels like','Humedad':'Humidity','Viento':'Wind',
+  'No pudimos cargar el clima.':'We couldn\u2019t load the weather.',
+  'Despejado':'Clear','Parcialmente nublado':'Partly cloudy','Nublado':'Cloudy','Neblina':'Fog','Llovizna':'Drizzle','Lluvia':'Rain','Nieve':'Snow','Tormenta':'Thunderstorm',
   // Actividades
   'Detalles importantes':'Important Details',
   'CÓMO LLEGAR':'GETTING THERE',
