@@ -403,10 +403,10 @@ initLangSwitch();
 let savedLang='es';try{savedLang=localStorage.getItem('lang')||'es'}catch(e){}
 applyLang(savedLang);
 
-// Menú: se desplaza suavemente de derecha a izquierda, en bucle
+// Menú: se desplaza de derecha a izquierda y, al llegar al final, vuelve al principio
 (()=>{
   const nav=document.getElementById('tabs');
-  let hover=false,touching=false,resumeAt=performance.now()+1500,last=0,acc=0;
+  let hover=false,touching=false,resumeAt=performance.now()+1500,last=0,acc=0,atEnd=false;
   const wait=ms=>{resumeAt=Math.max(resumeAt,performance.now()+ms)};
   nav.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')hover=true});
   nav.addEventListener('pointerleave',()=>{hover=false});
@@ -418,13 +418,16 @@ applyLang(savedLang);
   const step=now=>{
     const dt=Math.min(now-(last||now),50);last=now;
     if(!hover&&!touching&&now>=resumeAt){
-      acc+=dt*0.04; // 40 px por segundo
-      const px=Math.floor(acc);
-      if(px){
-        acc-=px;nav.scrollLeft+=px;
-        // La pestaña que ya salió por la izquierda pasa al final
-        const first=nav.firstElementChild,w=first.offsetWidth;
-        if(nav.scrollLeft>=w+parseFloat(getComputedStyle(nav).paddingLeft)){const x=nav.scrollLeft;nav.appendChild(first);nav.scrollLeft=x-w}
+      const max=nav.scrollWidth-nav.clientWidth;
+      if(max>0&&nav.scrollLeft>=max-1){
+        // Al llegar al final hace una pausa y luego regresa al principio
+        if(atEnd){nav.scrollTo({left:0,behavior:'smooth'});wait(2500)}else wait(2000);
+        atEnd=!atEnd;acc=0;
+      }else{
+        atEnd=false;
+        acc+=dt*0.04; // 40 px por segundo
+        const px=Math.floor(acc);
+        if(px){acc-=px;nav.scrollLeft+=px}
       }
     }
     requestAnimationFrame(step);
