@@ -396,3 +396,20 @@ body.env-reveal #tabs,body.env-reveal main{animation:pageFade 2.4s ease .9s both
 @keyframes pageFade{from{opacity:0}to{opacity:1}}
 @media (max-height:600px){.env-intro{--w:min(70vw,330px)}.env-orn{margin-bottom:18px}.env-names{margin-top:20px}.env-hint{margin-top:14px}}
 @media (max-height:500px){.env-intro{--w:min(58vh,260px);padding-top:12px;padding-bottom:12px}.env-orn{display:none}.env-eyebrow{margin-bottom:14px}.env-names{margin-top:14px;font-size:26px}.env-hint{margin-top:10px}.env-letter{--rise:-42%;--rise-o:-45%}}
+
+/* Clima en Cuenca */
+#ceremony h2.weather-title{margin:56px 0 24px}
+.weather-card{max-width:516px;margin:0 auto;padding:28px 18px 14px;box-sizing:border-box;background:#faf8f2;border-radius:15px;box-shadow:0 4px 18px #712e120a;text-align:center}
+.weather-card p{margin:0}
+.weather-card [hidden]{display:none}
+.weather-status{font-size:15px;color:#9f7159}
+.weather-now{display:flex;align-items:center;justify-content:center;gap:18px}
+.weather-icon{width:54px;height:54px;color:#9f7159}
+.weather-icon svg{display:block;width:100%;height:100%}
+.weather-temp{font:300 52px/1 'Cormorant Garamond',serif}
+.weather-card p.weather-desc{margin-top:8px;font-size:16px;letter-spacing:.16em;text-transform:uppercase}
+.weather-extra{display:grid;grid-template-columns:repeat(3,1fr);margin:20px 0 0;padding-top:16px;border-top:1px solid #e3d6c6}
+.weather-extra div+div{border-left:1px solid #e3d6c6}
+.weather-extra dt{font-size:13px;color:#9f7159}
+.weather-extra dd{margin:3px 0 0;font-size:17px}
+.weather-source{display:inline-block;margin-top:14px;font-size:11px;color:#9f7159;text-decoration:none}
