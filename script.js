@@ -23,14 +23,91 @@ if(envIntro){
   // Apertura controlada fotograma a fotograma: aunque el teléfono se salte cuadros o el navegador
   // no pinte una transición, cada pieza se calcula según el tiempo transcurrido y siempre llega a su sitio.
   const $=sel=>envIntro.querySelector(sel);
-  const envEl=$('.env'),stage=$('.env-stage'),scene=$('.env-scene-move'),closedWrap=$('.env-closed-wrap'),letter=$('.env-card'),
+  const envEl=$('.env'),stage=$('.env-stage'),art=$('.env-art'),scene=$('.env-scene'),canvas=$('.env-flap-canvas'),closedFlap=$('.env-closed-flap'),
+        cardClip=$('.env-card-clip'),letter=$('.env-card'),body=$('.env-open-body'),pocket=$('.env-open-pocket'),seal=$('.env-seal'),
         sealL=$('.seal-half.l'),sealR=$('.seal-half.r');
   const clamp=v=>v<0?0:v>1?1:v,prog=(t,a,d)=>clamp((t-a)/d);
-  const easeIO=x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2,easeOut=x=>1-Math.pow(1-x,3),smooth=x=>x*x*(3-2*x);
+  const easeIO=x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2,easeOut=x=>1-Math.pow(1-x,3),easeSine=x=>.5-.5*Math.cos(Math.PI*x);
+
+  // ---- Solapa de papel ----
+  // Medidas en píxeles del arte (ancho 1152): la bisagra está en y=530 y la solapa mide 517 de largo
+  const AW=1152,HINGE=530,LEN=517;
+  // Contorno de la solapa cerrada (en % de SOBRE CERRADO.png)
+  const SHAPE=[[0,0],[100,0],[100,.94],[99.21,.94],[98.6,5.18],[97.9,9.65],[97.2,13.06],[96.42,15.29],[95.28,16.71],[93.01,18.94],[52.45,59.65],[51.31,60.59],[50,61.18],[48.69,60.59],[47.55,59.65],[6.99,18.94],[4.72,16.71],[3.58,15.29],[2.8,13.06],[2.1,9.65],[1.4,5.18],[.79,.94],[0,.94]];
+  const sheet=()=>{const c=document.createElement('canvas');c.width=AW;c.height=LEN;return c};
+  const silhouette=src=>{const c=sheet(),g=c.getContext('2d');g.drawImage(src,0,0);g.globalCompositeOperation='source-in';g.fillStyle='#1d1c0e';g.fillRect(0,0,AW,LEN);return c};
+  let faces=null,angle=0,unit=0,dpr=1;
+  const buildFaces=()=>{
+    const closedImg=$('.env-closed'),openImg=$('.env-open-front');
+    if(faces||!closedImg.naturalWidth||!openImg.naturalWidth)return;
+    // Cara exterior (verde). Las dos texturas empiezan en la bisagra (fila 0) y terminan en la punta
+    const out=sheet(),o=out.getContext('2d');
+    o.beginPath();SHAPE.forEach(([x,y],i)=>o[i?'lineTo':'moveTo'](4+x*11.44,y*8.5-3));o.closePath();o.clip();
+    o.drawImage(closedImg,4,-3,1144,850);
+    // Refuerzo del canto de la bisagra para que no asome el forro con el sobre cerrado
+    o.drawImage(closedImg,0,14,1144,8,4,0,1144,12);
+    // Cara interior (el forro con el paisaje)
+    const ins=sheet(),n=ins.getContext('2d');
+    n.setTransform(1,0,0,-1,0,HINGE);n.drawImage(openImg,0,0,AW,1377);
+    faces={out,ins,outDark:silhouette(out),insDark:silhouette(ins)};
+    closedFlap.style.visibility='hidden';drawFlap(angle);
+  };
+  // angle: 0 = cerrada, PI = completamente abierta
+  const drawFlap=a=>{
+    angle=a;if(!faces||!unit)return;
+    const g=canvas.getContext('2d'),W=unit,px=W/AW,L=LEN*px;
+    g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,canvas.width,canvas.height);g.setTransform(dpr,0,0,dpr,0,0);
+    const cx=W*.75,hy=W*.72,vy=hy+W*.22,cam=W*2.6;
+    const N=130,ds=L/N,bend=.75*Math.sin(a),strips=[];
+    let y=0,z=0;
+    const project=(py,pz)=>{const k=cam/(cam-pz);return{k,y:vy+(hy+py-vy)*k}};
+    for(let i=0;i<N;i++){
+      // La punta va un poco rezagada respecto a la bisagra: así se curva como el papel
+      const phi=a-bend*Math.pow((i+.5)/N,1.4),y1=y+Math.cos(phi)*ds,z1=z+Math.sin(phi)*ds;
+      strips.push({i,phi,z:(z+z1)/2,p0:project(y,z),p1:project(y1,z1)});
+      y=y1;z=z1;
+    }
+    strips.sort((m,n)=>m.z-n.z);
+    const sh=LEN/N;
+    for(const s of strips){
+      const front=Math.cos(s.phi)>0,k=(s.p0.k+s.p1.k)/2,w=W*k,x=cx-w/2;
+      // Cada franja se ajusta a píxeles enteros de pantalla para que no queden rayas entre ellas
+      const y0=Math.round(Math.min(s.p0.y,s.p1.y)*dpr),y1=Math.max(Math.round(Math.max(s.p0.y,s.p1.y)*dpr),y0+1);
+      const top=y0/dpr,h=(y1-y0)/dpr,flip=s.p1.y<s.p0.y;
+      // Luz desde arriba: la cara exterior se oscurece al levantarse y el forro se aclara al recostarse
+      const dark=front?.3*Math.sin(s.phi):.34*(1-Math.abs(Math.cos(s.phi)));
+      const paint=(img,alpha)=>{
+        g.save();g.globalAlpha=alpha;
+        g.translate(x,flip?top+h:top);if(flip)g.scale(1,-1);
+        g.drawImage(img,0,s.i*sh,AW,sh,0,0,w,h);g.restore();
+      };
+      paint(front?faces.out:faces.ins,1);
+      if(dark>.01)paint(front?faces.outDark:faces.insDark,dark);
+    }
+    const lift=Math.sin(a);
+    canvas.style.setProperty('--sy',(W*(.011+.05*lift))+'px');
+    canvas.style.setProperty('--sb',(W*(.014+.03*lift))+'px');
+    canvas.style.setProperty('--so',(.26*Math.max(0,1-a/Math.PI)+.05).toFixed(3));
+    // Con el sobre cerrado se recorta el borde superior del cuerpo para que no se vea el forro por el canto
+    const edge=a<.05?'inset(39.2% -20% -20% -20%)':'';
+    body.style.clipPath=a<.05?'inset(39.2% 0 0 0)':'';pocket.style.clipPath=edge;
+    // Pasada la vertical queda detrás de la tarjeta y del bolsillo
+    canvas.style.zIndex=a>Math.PI*.56?1:4;
+  };
+  const sizeFlap=()=>{
+    unit=art.offsetWidth;dpr=Math.min(window.devicePixelRatio||1,2);
+    canvas.style.width=unit*1.5+'px';canvas.style.height=unit*1.44+'px';
+    canvas.style.left=-unit*.25+'px';canvas.style.top=(unit*HINGE/AW-unit*.72)+'px';
+    canvas.width=Math.round(unit*1.5*dpr);canvas.height=Math.round(unit*1.44*dpr);
+    drawFlap(angle);
+  };
+  sizeFlap();buildFaces();
+  [$('.env-closed'),$('.env-open-front')].forEach(img=>img.addEventListener('load',buildFaces));
+  window.addEventListener('resize',()=>{if(envIntro.isConnected&&!envIntro.classList.contains('is-open'))sizeFlap()});
+
   // Tiempos (ms desde el toque)
-  const T={sealEnd:850,flapA:350,flapD:1000,letA:1250,letD:1400,reveal:2850,fadeD:2100,end:5300};
-  // El sobre abierto sube desde detrás del cerrado (misma escala y ancho)
-  let t0=0,openHide=40.67,travel=94.43066,revealed=false,finished=false,raf=0;
+  const T={flapA:550,flapD:1700,letA:2150,letD:1300,outA:3400,outD:1400,reveal:5900,fadeD:1800,end:7700};
+  let t0=0,travel=94.43066,revealed=false,finished=false,raf=0,cam={x:0,y:0,s:1,card:1,drop:0};
   const reveal=()=>{
     if(revealed)return;revealed=true;
     unlockScroll();window.scrollTo(0,0);
@@ -42,28 +119,40 @@ if(envIntro){
     envIntro.classList.add('is-gone');envIntro.remove();
     setTimeout(()=>document.body.classList.remove('env-reveal'),3000);
   };
+  // Encuadre: calcula cuánto bajar el sobre abierto para centrarlo y cuánto acercar la tarjeta
+  const measure=()=>{
+    const W=art.offsetWidth,H=art.offsetHeight,r=art.getBoundingClientRect(),vw=envIntro.clientWidth,vh=envIntro.clientHeight;
+    const s=Math.min(1,vh*.95/H);
+    cam={s,x:vw/2-(r.left+r.width/2),y:vh/2-(r.top+r.height/2),drop:W*.95,
+      card:Math.min(vh*.92/(W*.7792),vw*.94/(W*.5903))/s,down:W*.1196};
+    // Se escala respecto al centro del arte (sobre + solapa abierta)
+    envEl.style.transformOrigin='50% '+(envEl.offsetHeight-H/2)+'px';
+  };
   const frame=t=>{
-    // Toque: el sobre se hunde un poco
-    const pr=prog(t,0,450);envEl.style.transform='scale('+(1-.015*Math.sin(pr*Math.PI))+')';
-    // Sello: se parte y las mitades se separan
-    const ps=easeOut(prog(t,0,800)),so=1-prog(t,250,600);
-    sealL.style.transform='translate3d('+(-18*ps)+'px,'+(11*ps)+'px,0) rotate('+(-16*ps)+'deg)';
-    sealR.style.transform='translate3d('+(18*ps)+'px,'+(11*ps)+'px,0) rotate('+(16*ps)+'deg)';
-    sealL.style.opacity=sealR.style.opacity=so;
-    // Sobre: el sobre abierto sube desde detrás del cerrado y este da paso al abierto
-    const pf=prog(t,T.flapA,T.flapD);
-    scene.style.transform='translate3d(0,'+(openHide*(1-easeOut(pf))).toFixed(3)+'%,0)';
-    closedWrap.style.opacity=(1-smooth(clamp((pf-.6)/.4))).toFixed(3);
-    // Tarjeta: sale del sobre, sube un poco de más y se asienta
-    const pl=prog(t,T.letA,T.letD);
-    const q=pl<.78?1.045*easeOut(pl/.78):1.045-.045*easeIO((pl-.78)/.22);
-    letter.style.transform='translate3d(0,'+(travel*(1-q)).toFixed(3)+'%,0)';
+    // Sello: se hunde, se parte y los trozos caen
+    const press=Math.sin(prog(t,0,260)*Math.PI),fall=prog(t,220,900),split=easeOut(prog(t,160,420)),so=1-prog(t,620,450);
+    seal.style.transform='translate(-50%,-50%) scale('+(1-.07*press)+')';
+    [[sealL,-1],[sealR,1]].forEach(([el,d])=>{
+      el.style.transform='translate3d('+(d*(9*split+22*fall))+'%,'+(75*fall*fall)+'%,0) rotate('+(d*(7*split+26*fall))+'deg)';
+      el.style.opacity=so;
+    });
+    // Encuadre: el sobre se centra mientras se abre
+    const pc=easeIO(prog(t,T.flapA,T.flapD));
+    envEl.style.transform='translate3d('+(cam.x*pc)+'px,'+(cam.y*pc)+'px,0) scale('+(1+(cam.s-1)*pc)+')';
+    // Solapa: gira 180 grados sobre la bisagra
+    drawFlap(Math.PI*easeSine(prog(t,T.flapA,T.flapD)));
+    // Tarjeta: se desliza fuera del sobre
+    const rise=easeIO(prog(t,T.letA,T.letD)),po=easeIO(prog(t,T.outA,T.outD));
+    // El sobre baja y se desvanece mientras la tarjeta queda al frente
+    const away='translate3d(0,'+(cam.drop*po)+'px,0)',fade=1-clamp((po-.6)/.4);
+    [body,pocket,canvas].forEach(el=>{el.style.transform=away;el.style.opacity=fade});
+    if(po>0){cardClip.style.overflow='visible';cardClip.style.clipPath='none'}
+    letter.style.transform='translate3d(0,'+(po>0?cam.down*po+'px':(travel*(1-rise))+'%')+',0) scale('+(1+(cam.card-1)*po)+')';
     // Fundido hacia la página
     if(t>=T.reveal)reveal();
     const pfd=prog(t,T.reveal,T.fadeD);
     envIntro.style.opacity=1-easeIO(pfd);
-    stage.style.transform='scale('+(1+.06*easeOut(prog(t,T.reveal,2400)))+')';
-    stage.style.opacity=1-prog(t,T.reveal+150,1800);
+    stage.style.transform='scale('+(1+.05*easeOut(pfd))+')';
     if(t>=T.reveal+T.fadeD+100)return finish();
     raf=requestAnimationFrame(now=>frame(now-t0));
   };
@@ -74,8 +163,10 @@ if(envIntro){
     music.play().catch(()=>{});music.pause();
     envIntro.classList.add('is-open');envBtn.setAttribute('aria-expanded','true');
     envIntro.style.transition='none';
-    openHide=parseFloat(getComputedStyle(scene).getPropertyValue('--open-hide'))||40.67;
     travel=parseFloat(getComputedStyle(letter).getPropertyValue('--travel'))||94.43;
+    // Se detienen las animaciones de reposo antes de medir
+    stage.style.animation=envEl.style.animation=seal.style.animation='none';
+    sizeFlap();buildFaces();measure();
     t0=performance.now();frame(0);
     // Respaldo: si el navegador deja de dibujar (pestaña oculta, ahorro de energía) igual se muestra la página
     setTimeout(reveal,T.reveal+1500);
