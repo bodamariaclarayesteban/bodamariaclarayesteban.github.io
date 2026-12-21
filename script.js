@@ -106,8 +106,8 @@ if(envIntro){
   window.addEventListener('resize',()=>{if(envIntro.isConnected&&!envIntro.classList.contains('is-open'))sizeFlap()});
 
   // Tiempos (ms desde el toque)
-  const T={flapA:450,flapD:1500,letA:1650,letD:1350,envA:2450,envD:1100,outA:2750,outD:1250,reveal:4000,fadeD:1400,end:5500};
-  let t0=0,travel=51.48235,k=1.7,revealed=false,finished=false,raf=0,cam={x:0,y:0,s:1,card:1,drop:0};
+  const T={flapA:450,flapD:1500,letA:1550,letD:1400,envA:1850,envD:1100,outA:2950,outD:1200,reveal:4350,fadeD:1400,end:5850};
+  let t0=0,travel=51.48235,k=1.7,revealed=false,finished=false,raf=0,cam={x:0,y:0,s:1,card:1};
   const reveal=()=>{
     if(revealed)return;revealed=true;
     unlockScroll();window.scrollTo(0,0);
@@ -119,11 +119,12 @@ if(envIntro){
     envIntro.classList.add('is-gone');envIntro.remove();
     setTimeout(()=>document.body.classList.remove('env-reveal'),3000);
   };
-  // Encuadre: calcula cuánto bajar el sobre abierto para centrarlo y cuánto acercar la tarjeta
+  // Encuadre: para que la tarjeta salga entera por la boca del sobre, ella sube (up) y el sobre baja (dip);
+  // la escena se reduce lo necesario para que las dos cosas quepan en pantalla y se centren
   const measure=()=>{
     const W=art.offsetWidth,H=art.offsetHeight,r=art.getBoundingClientRect(),vw=envIntro.clientWidth,vh=envIntro.clientHeight;
-    const s=Math.min(1,vh*.95/H);
-    cam={s,x:vw/2-(r.left+r.width/2),y:vh/2-(r.top+r.height/2),drop:vh*.9/s,
+    const s=Math.min(1,vh*.96/(H*1.545));
+    cam={s,x:vw/2-(r.left+r.width/2),y:vh/2-(r.top+r.height/2),up:H*.22,dip:H*.22,shift:H*.0525*s,exit:vh*.4/s,
       card:Math.min(vh*.92/(W*1.0755),vw*.94/(W*.8146))/s,down:W*.1851};
     // Se escala respecto al centro del arte (sobre + solapa abierta)
     envEl.style.transformOrigin='50% '+(envEl.offsetHeight-H/2)+'px';
@@ -136,21 +137,22 @@ if(envIntro){
       el.style.transform='translate3d('+(d*(9*split+22*fall))+'%,'+(75*fall*fall)+'%,0) rotate('+(d*(7*split+26*fall))+'deg)';
       el.style.opacity=so;
     });
+    // La tarjeta sube por la boca del sobre mientras el sobre baja; ya fuera, el sobre se retira y ella se acerca
+    const rise=easeSoft(prog(t,T.letA,T.letD)),pd=easeSoft(prog(t,T.envA,T.envD)),
+          po=easeSoft(prog(t,T.outA,T.outD)),pe=easeIO(prog(t,T.outA,T.outD*.8));
     // Encuadre: el sobre se centra mientras se abre
     const pc=easeIO(prog(t,T.flapA,T.flapD));
-    envEl.style.transform='translate3d('+(cam.x*pc)+'px,'+(cam.y*pc)+'px,0) scale('+(1+(cam.s-1)*pc)+')';
+    envEl.style.transform='translate3d('+(cam.x*pc)+'px,'+(cam.y*pc+cam.shift*pd*(1-po))+'px,0) scale('+(1+(cam.s-1)*pc)+')';
     // Solapa: gira 180 grados sobre la bisagra
     const flap=Math.PI*easeSine(prog(t,T.flapA,T.flapD));
     // Ya abierta no se vuelve a dibujar, para no quitarle fluidez a la tarjeta
     if(flap!==angle)drawFlap(flap);
-    // Tarjeta: se desliza fuera del sobre y, antes de terminar de subir, empieza a acercarse
-    const rise=easeSoft(prog(t,T.letA,T.letD)),po=easeSoft(prog(t,T.outA,T.outD));
-    // El sobre baja entero, sin transparentarse, hasta salir de la pantalla: nunca se ve a través de la tarjeta
-    const pd=easeIO(prog(t,T.envA,T.envD)),away='translate3d(0,'+(cam.drop*pd)+'px,0)';
-    [body,pocket,canvas].forEach(el=>{el.style.transform=away;el.style.visibility=pd<1?'':'hidden'});
-    if(pd>0){cardClip.style.overflow='visible';cardClip.style.clipPath='none'}
-    // La subida y el acercamiento se suman, así no hay saltos ni paradas entre uno y otro
-    letter.style.transform='translate3d(0,calc('+(travel*(1-rise))+'% + '+(cam.down*po)+'px),0) scale('+((1+(cam.card-1)*po)/k)+')';
+    // El sobre pasa detrás de la tarjeta solo cuando ya no se tocan, y desde ahí se desvanece bajando
+    const away='translate3d(0,'+(cam.dip*pd+cam.exit*pe)+'px,0)',out=t>=T.outA;
+    [body,pocket,canvas].forEach(el=>{el.style.transform=away;el.style.opacity=1-pe});
+    body.style.zIndex=pocket.style.zIndex=out?1:'';
+    if(out){cardClip.style.overflow='visible';cardClip.style.clipPath='none'}
+    letter.style.transform='translate3d(0,calc('+(travel*(1-rise))+'% + '+(-cam.up*rise+(cam.up+cam.down)*po)+'px),0) scale('+((1+(cam.card-1)*po)/k)+')';
     // Fundido hacia la página
     if(t>=T.reveal)reveal();
     const pfd=prog(t,T.reveal,T.fadeD);
