@@ -68,6 +68,7 @@ const I18N_EN={
   'Restaurante Pedregal Azteca':'Pedregal Azteca Restaurant',
   'Restaurante Tiestos':'Tiestos Restaurant',
   'Parque Nacional Cajas':'Cajas National Park',
+  'Quince suites amplias, tipo departamento, en un edificio patrimonial del centro histórico, a 200 m del Parque Calderón. Desayuno y estacionamiento privado incluidos.':'Fifteen spacious, apartment-style suites in a heritage building in the historic center, 200 m from Calderón Park. Breakfast and private parking included.',
   '(centro de la ciudad)':'(city center)',
   '(afueras de la ciudad)':'(outskirts of the city)',
   '(sitio turístico)':'(tourist spot)',
