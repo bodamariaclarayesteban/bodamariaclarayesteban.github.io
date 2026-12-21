@@ -106,7 +106,7 @@ if(envIntro){
   window.addEventListener('resize',()=>{if(envIntro.isConnected&&!envIntro.classList.contains('is-open'))sizeFlap()});
 
   // Tiempos (ms desde el toque)
-  const T={flapA:550,flapD:1700,letA:2150,letD:1300,outA:3400,outD:1400,reveal:5900,fadeD:1800,end:7700};
+  const T={flapA:450,flapD:1500,letA:1800,letD:1150,outA:2850,outD:1250,reveal:4900,fadeD:1800,end:6700};
   let t0=0,travel=94.43066,revealed=false,finished=false,raf=0,cam={x:0,y:0,s:1,card:1,drop:0};
   const reveal=()=>{
     if(revealed)return;revealed=true;
