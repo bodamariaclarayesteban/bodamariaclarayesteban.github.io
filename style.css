@@ -198,9 +198,8 @@ body.modal-lock{position:fixed;left:0;right:0;overflow:hidden}
 }
 
 /* ===== Formularios propios: Confirmación de asistencia y Subir fotos (mismo estilo que "Dejar un mensaje") ===== */
-.fx-box{padding-top:44px}
-.fx-x{position:absolute;top:14px;right:14px;z-index:2;width:40px;height:40px;border-radius:50%;border:1px solid #d9cfc2;background:#f9f6ef;color:#63321b;font:24px/1 Arial,sans-serif;cursor:pointer;display:grid;place-items:center;transition:background .2s}
-.fx-x:hover{background:#efe7dc}
+.msg-note .fx-body{padding:32px 48px 0}
+.msg-note .fx-body .msg-done{padding:32px 0 0}
 .fx-kicker{font:700 11px 'Baskervville',Arial,sans-serif;letter-spacing:.22em;text-transform:uppercase;color:#9f7159;text-align:center;margin:0 0 10px}
 .fx-box hr{margin:20px 0 24px}
 .fx-box input{margin-bottom:24px}
@@ -265,8 +264,7 @@ body.modal-lock{position:fixed;left:0;right:0;overflow:hidden}
 .fx-progress{height:6px;margin:-8px 0 22px;border-radius:99px;background:#ede8e0;overflow:hidden}
 .fx-progress span{display:block;height:100%;background:#63321b;border-radius:inherit;transition:width .3s}
 @media (max-width:600px){
-  .fx-box{padding-top:40px}
-  .fx-x{top:10px;right:10px}
+  .msg-note .fx-body{padding:28px 22px 0}
   .fx-row{grid-template-columns:1fr;gap:0}
   .fx-search .msg-send{padding:0 16px}
   .fx-choice{font-size:13px}

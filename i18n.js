@@ -153,8 +153,7 @@ const I18N_EN={
   'Gracias por avisarnos':'Thank you for letting us know',
   'María Clara y Esteban te extrañarán.':'María Clara and Esteban will miss you.',
   'No pudimos buscar tu invitación. Revisa tu conexión e inténtalo de nuevo.':'We couldn\u2019t search for your invitation. Check your connection and try again.',
-  'La confirmación en línea aún no está conectada.':'Online RSVP is not connected yet.',
-  'Confirma en Wedibox':'RSVP on Wedibox',
+  'Ya habías respondido. Puedes continuar para cambiar tu respuesta.':'You have already replied. Continue to change your response.',
   'No pudimos enviar tu confirmación. Inténtalo de nuevo o':'We couldn\u2019t send your RSVP. Please try again or',
   'confirma en Wedibox':'RSVP on Wedibox',
   // Formulario de subir fotos

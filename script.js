@@ -247,9 +247,9 @@ modal.querySelector('.wb-close').addEventListener('click',closeModal);
 modal.querySelector('.wb-backdrop').addEventListener('click',closeModal);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&modal.classList.contains('open'))closeModal()});
 const openInModal=(button,url,title)=>button.addEventListener('click',()=>openModal(url,title));
-// Formularios propios de confirmación y fotos: se activan cuando su envío a Wedibox esté conectado
-// (RSVP_SUBMIT y PHOTO_UPLOAD, más abajo). Mientras tanto se pueden probar abriendo la página con ?nuevo
-const RSVP_READY=false,PHOTOS_READY=false;
+// Formularios propios: el de confirmación ya envía a Wedibox. El de fotos se activa cuando su subida esté conectada
+// (PHOTO_UPLOAD, más abajo); mientras tanto se puede probar abriendo la página con ?nuevo
+const RSVP_READY=true,PHOTOS_READY=false;
 const PREVIEW_OWN_FORMS=new URLSearchParams(location.search).has('nuevo');
 const OWN_RSVP=RSVP_READY||PREVIEW_OWN_FORMS,OWN_PHOTOS=PHOTOS_READY||PREVIEW_OWN_FORMS;
 if(!OWN_RSVP)openInModal(actionButtons[0],'https://www.wedibox.com/w/rsvp/recLJMHzNBgcsm53','Confirmación de asistencia');
@@ -305,8 +305,8 @@ actionButtons[3].addEventListener('click',openMsg);
 // ===== Piezas comunes de los formularios propios =====
 const WB_V2='https://api-v2.wedibox.com/v2',WB_RSVP_PAGE='https://www.wedibox.com/w/rsvp/recLJMHzNBgcsm53';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const wbPost=async(path,body)=>{
-  const r=await fetch(WB_V2+path,{method:'POST',headers:{'Content-Type':'application/json','x-api-key':WB_KEY},body:JSON.stringify(body)});
+const wbPost=async(path,body,method='POST')=>{
+  const r=await fetch(WB_V2+path,{method,headers:{'Content-Type':'application/json','x-api-key':WB_KEY},body:JSON.stringify(body)});
   const data=await r.json().catch(()=>({}));
   if(!r.ok)throw Object.assign(new Error(data.message||String(r.status)),{status:r.status});
   return data;
@@ -316,15 +316,15 @@ let wbEventPromise=null;
 const getWbEvent=()=>wbEventPromise||(wbEventPromise=fetch(WB_V2+'/event/slug/recLJMHzNBgcsm53',{headers:{'x-api-key':WB_KEY}})
   .then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).catch(e=>{wbEventPromise=null;throw e}));
 const fxModal=(cls,label)=>{
-  const m=document.createElement('div');m.className='wb-modal msg-modal '+cls;m.setAttribute('role','dialog');m.setAttribute('aria-modal','true');m.setAttribute('aria-label',label);
-  m.innerHTML='<div class="wb-backdrop"></div><div class="msg-box fx-box"><button type="button" class="fx-x" aria-label="Cerrar">&times;</button><div class="fx-body"></div></div>';
+  const m=document.createElement('div');m.className='wb-modal msg-modal msg-note '+cls;m.setAttribute('role','dialog');m.setAttribute('aria-modal','true');m.setAttribute('aria-label',label);
+  m.innerHTML='<div class="wb-backdrop"></div><div class="msg-box fx-box"><div class="wb-head msg-head"><span class="wb-title">'+label+'</span><button type="button" class="wb-close" aria-label="Cerrar">&times;</button></div><div class="fx-body"></div></div>';
   document.body.appendChild(m);return m;
 };
 const fxOpen=m=>{m.classList.add('open');lockScroll();m.querySelector('.msg-box').scrollTop=0};
 const fxClose=m=>{m.classList.remove('open');if(document.activeElement)document.activeElement.blur();unlockScroll()};
 const fxWire=(m,onClose)=>{
   const close=()=>{fxClose(m);onClose&&onClose()};
-  m.querySelector('.fx-x').addEventListener('click',close);m.querySelector('.wb-backdrop').addEventListener('click',close);
+  m.querySelector('.wb-close').addEventListener('click',close);m.querySelector('.wb-backdrop').addEventListener('click',close);
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&m.classList.contains('open'))close()});
   return close;
 };
@@ -351,12 +351,38 @@ const makeSelect=(options,placeholder,initial,onChange)=>{
 };
 
 // ===== Confirmación de asistencia: réplica del flujo de Wedibox (lista de invitados) =====
-// Envío final: falta conectarlo. Hace falta ver una vez qué datos espera Wedibox (una confirmación de prueba).
-// Debe ser una función async (datos) => respuesta; al tenerla, también se pone RSVP_READY=true arriba.
-const RSVP_SUBMIT=null;
+// Envío final, con el mismo formato que usa la página de Wedibox: POST la primera vez y PATCH si la invitación ya
+// tenía respuesta. Si alguien asiste, van solo quienes asisten; si nadie asiste, va todo el grupo con attending=false.
+const rsPayload=r=>{
+  const S=rsState,p=S.prev||{},all=rsGuests(),yes=all.filter(({g})=>g.attending),attending=yes.length>0,who=attending?yes:all;
+  const answer=(q,i)=>attending?S.answers[q.id+':'+i]||'':'';
+  return {eventId:WB_EVENT,...(S.prev?{guestId:S.match.respondedGuestId}:{}),inviteId:S.match.inviteId,
+    guests:who.map(({g})=>({firstName:g.firstName.trim(),lastName:g.lastName.trim()})),
+    phone:S.phone.trim(),email:S.email.trim(),address:p.address||'',city:p.city||'',state:p.state||'',zip:p.zip||'',notes:p.notes||'',
+    attending,attendingParts:attending?(r.eventSchedule||[]).map(x=>x.id):[],
+    responses:(r.customQuestions||[]).map(q=>({questionId:q.id,questionTitle:q.title,answer:q.perGuest?'':answer(q,'all'),questionType:q.type,
+      options:(q.options||[]).map(o=>({value:o.label,label:o.label})),perGuest:!!q.perGuest,
+      guestAnswers:q.perGuest?who.map(({g,i})=>({guestName:guestName(g).trim(),answer:answer(q,i)})):[]}))};
+};
+// Al elegir la invitación: si ya había respondido, se cargan sus respuestas para que pueda cambiarlas
+const rsPick=async m=>{const S=rsState;if(S.searching)return;
+  let prev=null;
+  if(m.respondedGuestId){S.searching=true;
+    try{prev=await wbPost('/rsvp/submit/get',{eventId:WB_EVENT,guestId:m.respondedGuestId})}
+    catch(e){if(e.status!==404){S.searching=false;if(S!==rsState)return;S.error=esc(t('No pudimos buscar tu invitación. Revisa tu conexión e inténtalo de nuevo.'));return rsRender()}}
+    S.searching=false;if(S!==rsState)return}
+  const key=g=>guestName(g).toLowerCase(),named=m.namedGuests||[],n=Math.max(1,m.allowedGuests||1,named.length);
+  const before=prev?.guests||[],had=new Set(before.map(key));
+  const list=[...before.map(g=>({...g,attending:prev.attending!==false})),...named.filter(g=>!had.has(key(g))).map(g=>({...g,attending:prev?false:null}))];
+  S.match=m;S.prev=prev;S.error='';S.answers={};S.email=prev?.email||'';S.phone=prev?.phone||'';
+  S.guests=Array.from({length:n},(_,i)=>({firstName:list[i]?.firstName||'',lastName:list[i]?.lastName||'',attending:list[i]?.attending??null}));
+  (prev?.responses||[]).forEach(q=>{if(!q.perGuest){if(q.answer)S.answers[q.questionId+':all']=q.answer;return}
+    (q.guestAnswers||[]).forEach(a=>{const i=S.guests.findIndex(g=>key(g)===String(a.guestName).trim().toLowerCase());if(i>=0&&a.answer)S.answers[q.questionId+':'+i]=a.answer})});
+  rsStep='group';rsRender();
+};
 const rs=fxModal('fx-rsvp','Confirmación de asistencia'),rsBody=rs.querySelector('.fx-body');
 let rsState=null,rsStep='search',rsTimer=null;
-const rsReset=()=>{rsState={query:'',matches:null,match:null,guests:[],email:'',phone:'',answers:{},searching:false,error:''};rsStep='search'};
+const rsReset=()=>{rsState={query:'',matches:null,match:null,prev:null,guests:[],email:'',phone:'',answers:{},searching:false,error:''};rsStep='search'};
 const closeRs=fxWire(rs,()=>clearTimeout(rsTimer));
 const guestName=g=>[g.firstName,g.lastName].filter(Boolean).join(' ').trim();
 const rsSteps=ev=>{const s=['search','group'];const r=ev?.features?.rsvp||{};if(r.email!==false||r.phone!==false)s.push('contact');s.push('attend');
@@ -370,14 +396,15 @@ const rsRender=async()=>{
     h=rsHead('RSVP','Encuentra tu invitación',t('Ingresa tu nombre para encontrar tu invitación.'))+
       `<label class="msg-label" for="rs-q">${esc(t('Tu nombre'))}</label><div class="fx-search"><input id="rs-q" type="text" autocomplete="name" maxlength="80" placeholder="${esc(t('Escribe tu nombre o apellido'))}" value="${esc(S.query)}"><button type="button" class="msg-send" data-act="search"${S.query.trim().length<2||S.searching?' disabled':''}>${esc(t(S.searching?'Buscando…':'Buscar'))}</button></div>`;
     if(S.matches&&!S.matches.length)h+=`<p class="fx-note">${esc(t('No encontramos tu invitación. Revisa cómo escribiste tu nombre o prueba solo con tu apellido.'))}</p>`;
-    if(S.matches&&S.matches.length)h+='<ul class="fx-results">'+S.matches.map((m,i)=>`<li><button type="button" class="fx-match" data-match="${i}"><span class="fx-match-name">${esc(m.householdName||m.namedGuests.map(guestName).join(', '))}</span><span class="fx-match-sub">${esc(t('Hasta'))} ${m.allowedGuests} ${esc(t('invitado(s)'))}</span><span class="fx-arrow" aria-hidden="true">→</span></button></li>`).join('')+'</ul>';
+    if(S.matches&&S.matches.length)h+='<ul class="fx-results">'+S.matches.map((m,i)=>`<li><button type="button" class="fx-match" data-match="${i}"><span class="fx-match-name">${esc(m.householdName||(m.namedGuests||[]).map(guestName).join(', '))}</span><span class="fx-match-sub">${esc(t('Hasta'))} ${m.allowedGuests} ${esc(t('invitado(s)'))}</span><span class="fx-arrow" aria-hidden="true">→</span></button></li>`).join('')+'</ul>';
     h+=`<p class="fx-note fx-privacy">${esc(t('Solo aparece tu grupo. Nadie puede ver la lista de invitados.'))}</p>`+
       `<p class="msg-error" role="alert"${S.error?'':' hidden'}>${S.error}</p><div class="msg-actions fx-single"><button type="button" class="msg-cancel" data-act="close">${esc(t('Cancelar'))}</button></div>`;
   }else if(rsStep==='group'){
     const m=S.match;
     h=rsHead('TU GRUPO','¿Quién responde?',`${t('Tu invitación permite hasta')} ${m.allowedGuests} ${t('invitado(s)')}.`)+
+      (S.prev?`<p class="fx-note">${esc(t('Ya habías respondido. Puedes continuar para cambiar tu respuesta.'))}</p>`:'')+
       `<button type="button" class="fx-link" data-act="research">${esc(t('¿No eres tú? Busca de nuevo'))}</button>`+
-      S.guests.map((g,i)=>`<div class="fx-guest"><p class="msg-label">${esc(t('Invitado'))} ${i+1}${i>=m.namedGuests.length?' '+esc(t('(opcional)')):''}</p><div class="fx-row"><input type="text" data-g="${i}" data-f="firstName" maxlength="60" autocomplete="${i?'off':'given-name'}" placeholder="${esc(t('Nombre'))}" value="${esc(g.firstName)}"><input type="text" data-g="${i}" data-f="lastName" maxlength="60" autocomplete="${i?'off':'family-name'}" placeholder="${esc(t('Apellido (opcional)'))}" value="${esc(g.lastName)}"></div></div>`).join('')+
+      S.guests.map((g,i)=>`<div class="fx-guest"><p class="msg-label">${esc(t('Invitado'))} ${i+1}${i>=Math.max(1,(m.namedGuests||[]).length)?' '+esc(t('(opcional)')):''}</p><div class="fx-row"><input type="text" data-g="${i}" data-f="firstName" maxlength="60" autocomplete="${i?'off':'given-name'}" placeholder="${esc(t('Nombre'))}" value="${esc(g.firstName)}"><input type="text" data-g="${i}" data-f="lastName" maxlength="60" autocomplete="${i?'off':'family-name'}" placeholder="${esc(t('Apellido (opcional)'))}" value="${esc(g.lastName)}"></div></div>`).join('')+
       rsActions(true,'Siguiente',!S.guests[0].firstName.trim());
   }else if(rsStep==='contact'){
     h=rsHead('CONTACTO','¿Dónde podemos contactarte?','')+
@@ -387,7 +414,7 @@ const rsRender=async()=>{
   }else if(rsStep==='attend'){
     const sc=(r.eventSchedule||[])[0];
     h=rsHead('ASISTENCIA','¿Nos acompañarás?','')+
-      (sc?`<div class="fx-schedule"><span>${esc(sc.date)}</span><span>${esc(sc.start)}</span><span>${esc(sc.location)}</span></div>`:'')+
+      (sc?`<div class="fx-schedule"><span>${esc(rsDate(sc.date))}</span><span>${esc(sc.start)}</span><span>${esc(sc.location)}</span></div>`:'')+
       rsGuests().map(({g,i})=>`<div class="fx-attend">${rsGuests().length>1?`<p class="msg-label">${esc(guestName(g))}</p>`:''}<div class="fx-choices"><button type="button" class="fx-choice${g.attending===true?' on':''}" data-attend="${i}" data-v="1" aria-pressed="${g.attending===true}">${esc(t('Acepto con alegría'))}</button><button type="button" class="fx-choice fx-no${g.attending===false?' on':''}" data-attend="${i}" data-v="0" aria-pressed="${g.attending===false}">${esc(t('Declino con pena'))}</button></div></div>`).join('')+
       rsActions(true,rsSteps(ev).includes('questions')?'Siguiente':'Enviar confirmación',rsGuests().some(({g})=>g.attending===null));
   }else if(rsStep==='questions'){
@@ -405,6 +432,8 @@ const rsRender=async()=>{
       slot.appendChild(makeSelect((q.options||[]).map(o=>o.label),'Selecciona una opción',S.answers[key],v=>{S.answers[key]=v;rsRefreshNext(r)}))})});
   const first=rsBody.querySelector('input:not([type=hidden])');if(first&&!isTouch)setTimeout(()=>first.focus({preventScroll:true}),60);
 };
+// Wedibox da la fecha como MM/DD/AAAA: se muestra escrita en el idioma de la página
+const rsDate=d=>{const [,m,day,y]=/^(\d+)\/(\d+)\/(\d+)$/.exec(d)||[];return y?new Date(+y,m-1,+day).toLocaleDateString(document.documentElement.lang==='en'?'en-US':'es-EC',{day:'numeric',month:'long',year:'numeric'}):d||''};
 const rsGuests=()=>rsState.guests.map((g,i)=>({g,i})).filter(({g})=>g.firstName.trim());
 const rsContactOk=r=>{const S=rsState;const mail=/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;return (r.email===false||mail.test(S.email.trim()))&&(r.phone===false||!S.phone.trim()||S.phone.replace(/\D/g,'').length>=7)};
 const rsAnswersOk=r=>(r.customQuestions||[]).every(q=>(q.perGuest?rsGuests().filter(({g})=>g.attending).map(({i})=>i):['all']).every(i=>rsState.answers[q.id+':'+i]));
@@ -420,17 +449,19 @@ const rsSearch=async()=>{const S=rsState,q=S.query.trim();if(q.length<2||S.searc
   }catch(e){S.matches=null;S.error=esc(t('No pudimos buscar tu invitación. Revisa tu conexión e inténtalo de nuevo.'))}
   S.searching=false;rsRender();
 };
-const rsSubmit=async btn=>{const S=rsState;btn.disabled=true;btn.classList.add('sending');S.error='';
+const rsSubmit=async btn=>{const S=rsState;if(S.sending)return;S.sending=true;btn.disabled=true;btn.classList.add('sending');S.error='';
   try{
-    if(!RSVP_SUBMIT)throw Object.assign(new Error('not-connected'),{notConnected:true});
-    await RSVP_SUBMIT({eventId:WB_EVENT,inviteId:S.match.inviteId,respondedGuestId:S.match.respondedGuestId,email:S.email.trim(),phone:S.phone.trim(),
-      guests:rsGuests().map(({g,i})=>({firstName:g.firstName.trim(),lastName:g.lastName.trim(),attending:g.attending,answers:Object.fromEntries(Object.entries(S.answers).filter(([k])=>k.endsWith(':'+i)||k.endsWith(':all')).map(([k,v])=>[k.split(':')[0],v]))}))});
+    // Sin los datos del evento no se envía: faltarían las preguntas (menú)
+    const r=(await getWbEvent()).features.rsvp;
+    if(rsGuests().some(({g})=>g.attending)&&!rsAnswersOk(r)){rsStep='questions';return rsRender()}
+    await wbPost('/rsvp/submit',rsPayload(r),S.prev?'PATCH':'POST');
+    if(S!==rsState)return;
     rsStep='done';await rsRender();rsTimer=setTimeout(()=>{if(rs.classList.contains('open')&&rsStep==='done')closeRs()},3000);
   }catch(e){
-    S.error=e.notConnected?esc(t('La confirmación en línea aún no está conectada.'))+' <a href="'+WB_RSVP_PAGE+'" target="_blank" rel="noopener noreferrer">'+esc(t('Confirma en Wedibox'))+'</a>.'
-      :esc(t('No pudimos enviar tu confirmación. Inténtalo de nuevo o'))+' <a href="'+WB_RSVP_PAGE+'" target="_blank" rel="noopener noreferrer">'+esc(t('confirma en Wedibox'))+'</a>.';
+    if(S!==rsState)return;
+    S.error=esc(t('No pudimos enviar tu confirmación. Inténtalo de nuevo o'))+' <a href="'+WB_RSVP_PAGE+'" target="_blank" rel="noopener noreferrer">'+esc(t('confirma en Wedibox'))+'</a>.';
     const el=rsBody.querySelector('.msg-error');el.innerHTML=S.error;el.hidden=false;btn.disabled=false;
-  }finally{btn.classList.remove('sending')}
+  }finally{S.sending=false;btn.classList.remove('sending')}
 };
 rsBody.addEventListener('input',e=>{const el=e.target,S=rsState;
   if(el.id==='rs-q'){S.query=el.value;S.error='';const b=rsBody.querySelector('[data-act=search]');if(b)b.disabled=S.query.trim().length<2||S.searching}
@@ -445,16 +476,13 @@ rsBody.addEventListener('click',async e=>{const el=e.target.closest('button');if
   if(el.classList.contains('fx-close-done')||el.dataset.act==='close')return closeRs();
   if(el.dataset.act==='search')return rsSearch();
   if(el.dataset.act==='research'){S.error='';rsStep='search';return rsRender()}
-  if(el.dataset.match!==undefined){const m=S.matches[+el.dataset.match];S.match=m;S.answers={};S.error='';
-    const n=Math.max(1,m.allowedGuests||1,m.namedGuests.length);
-    S.guests=Array.from({length:n},(_,i)=>({firstName:m.namedGuests[i]?.firstName||'',lastName:m.namedGuests[i]?.lastName||'',attending:null}));
-    rsStep='group';return rsRender()}
+  if(el.dataset.match!==undefined)return rsPick(S.matches[+el.dataset.match]);
   if(el.dataset.attend!==undefined){S.guests[+el.dataset.attend].attending=el.dataset.v==='1';S.error='';
     // Solo cambia el estado visual de los botones, sin redibujar todo
     rsBody.querySelectorAll(`[data-attend="${el.dataset.attend}"]`).forEach(b=>{const on=b===el;b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on))});
     const next=rsBody.querySelector('[data-act=next]');next.disabled=rsGuests().some(({g})=>g.attending===null);
     next.textContent=t(rsSteps(ev).includes('questions')?'Siguiente':'Enviar confirmación');return}
-  if(el.dataset.act==='back'){S.error='';rsStep=steps[Math.max(0,idx-1)];return rsRender()}
+  if(el.dataset.act==='back'){if(S.sending)return;S.error='';rsStep=steps[Math.max(0,idx-1)];return rsRender()}
   if(el.dataset.act==='next'){if(el.disabled)return;S.error='';
     if(idx===steps.length-1)return rsSubmit(el);
     rsStep=steps[idx+1];rsRender();rs.querySelector('.msg-box').scrollTop=0}
