@@ -1,4 +1,4 @@
-﻿const tabs=document.querySelectorAll('#tabs button');tabs.forEach(button=>button.addEventListener('click',()=>{tabs.forEach(x=>x.classList.remove('active'));document.querySelectorAll('.panel').forEach(x=>x.classList.remove('active'));button.classList.add('active');document.getElementById(button.dataset.tab).classList.add('active');const nav=document.getElementById('tabs');nav.scrollTo({left:button.offsetLeft-(nav.clientWidth-button.offsetWidth)/2,behavior:'smooth'});
+﻿const tabs=document.querySelectorAll('#tabs button');tabs.forEach(button=>button.addEventListener('click',()=>{tabs.forEach(x=>x.classList.remove('active'));document.querySelectorAll('.panel').forEach(x=>x.classList.remove('active'));button.classList.add('active');document.getElementById(button.dataset.tab).classList.add('active');const nav=document.getElementById('tabs');
 // Si el contenido de la pestaña queda fuera de la vista (p. ej. en celular), se lleva justo debajo del menú
 const mainEl=document.querySelector('main'),target=mainEl.getBoundingClientRect().top+window.scrollY-nav.offsetHeight;
 const navTop=nav.getBoundingClientRect().top;if(Math.abs(window.scrollY-target)>4&&(navTop>window.innerHeight*.35||window.scrollY>target))window.scrollTo({top:target,behavior:'smooth'});}));function update(){const diff=Math.max(0,new Date('2027-04-24T16:30:00-05:00')-new Date());const seconds=Math.floor(diff/1000);document.getElementById('days').textContent=Math.floor(seconds/86400);document.getElementById('hours').textContent=Math.floor(seconds/3600)%24;document.getElementById('minutes').textContent=Math.floor(seconds/60)%60;document.getElementById('seconds').textContent=seconds%60}update();setInterval(update,1000);
@@ -519,32 +519,43 @@ initLangSwitch();
 let savedLang='es';try{savedLang=localStorage.getItem('lang')||'es'}catch(e){}
 applyLang(savedLang);
 
-// Menú: se desplaza de derecha a izquierda y, al llegar al final, vuelve al principio
+// Menú: cinta continua. Después de la última sección vuelve a entrar la primera, sin pausas ni saltos
 (()=>{
-  const nav=document.getElementById('tabs');
-  let hover=false,touching=false,resumeAt=performance.now()+1500,last=0,acc=0,atEnd=false;
-  const wait=ms=>{resumeAt=Math.max(resumeAt,performance.now()+ms)};
-  nav.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')hover=true});
-  nav.addEventListener('pointerleave',()=>{hover=false});
+  const nav=document.getElementById('tabs'),items=[...nav.children],SPEED=40; // px por segundo
+  const copies=[];
+  // Copias de las secciones para que nunca quede un hueco; al tocarlas actúan como la original
+  const sync=()=>copies.forEach(set=>set.forEach((c,i)=>{c.className=items[i].className;if(c.textContent!==items[i].textContent)c.textContent=items[i].textContent}));
+  const addCopy=()=>{
+    const set=items.map(b=>{const c=b.cloneNode(true);c.tabIndex=-1;c.setAttribute('aria-hidden','true');c.addEventListener('click',()=>b.click());return c});
+    copies.push(set);nav.append(...set);
+  };
+  let setW=0,pad=0;
+  const measure=()=>{
+    if(!copies.length)addCopy();
+    setW=copies[0][0].offsetLeft-items[0].offsetLeft;pad=items[0].offsetLeft;
+    while(setW>0&&copies.length<8&&setW*copies.length<nav.clientWidth+pad)addCopy();
+  };
+  measure();
+  // El idioma, las letras o el tamaño de pantalla cambian los anchos: se vuelve a medir
+  const mo=new MutationObserver(()=>{sync();measure()});
+  items.forEach(b=>mo.observe(b,{attributes:true,attributeFilter:['class'],childList:true,characterData:true,subtree:true}));
+  window.addEventListener('resize',measure);
+  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(measure);
+  if(window.ResizeObserver){const ro=new ResizeObserver(measure);items.forEach(b=>ro.observe(b))}
+  // Solo se cede el control mientras el dedo arrastra el menú (y su impulso) o se usa el teclado
+  let touching=false,userUntil=0,pos=0,last=0;
   nav.addEventListener('touchstart',()=>{touching=true},{passive:true});
-  ['touchend','touchcancel'].forEach(n=>nav.addEventListener(n,()=>{touching=false;wait(3000)},{passive:true}));
-  nav.addEventListener('wheel',()=>wait(3000),{passive:true});
-  nav.addEventListener('click',()=>wait(5000));
-  nav.addEventListener('keydown',()=>wait(8000));
+  ['touchend','touchcancel'].forEach(n=>nav.addEventListener(n,()=>{touching=false;userUntil=performance.now()+150},{passive:true}));
+  nav.addEventListener('wheel',()=>{userUntil=performance.now()+150},{passive:true});
+  nav.addEventListener('scroll',()=>{if(!touching&&performance.now()<userUntil)userUntil=performance.now()+120},{passive:true});
   const step=now=>{
     const dt=Math.min(now-(last||now),50);last=now;
-    if(!hover&&!touching&&now>=resumeAt){
-      const max=nav.scrollWidth-nav.clientWidth;
-      if(max>0&&nav.scrollLeft>=max-1){
-        // Al llegar al final hace una pausa y luego regresa al principio
-        if(atEnd){nav.scrollTo({left:0,behavior:'smooth'});wait(2500)}else wait(2000);
-        atEnd=!atEnd;acc=0;
-      }else{
-        atEnd=false;
-        acc+=dt*0.04; // 40 px por segundo
-        const px=Math.floor(acc);
-        if(px){acc-=px;nav.scrollLeft+=px}
-      }
+    if(document.body.classList.contains('env-showing'))pos=0; // empieza desde la primera al abrirse el sobre
+    else if(touching||now<userUntil||items.some(b=>b.matches(':focus-visible')))pos=nav.scrollLeft;
+    else if(setW>0){
+      pos+=dt*SPEED/1000;
+      while(pos>=setW+pad)pos-=setW;
+      nav.scrollLeft=pos;
     }
     requestAnimationFrame(step);
   };
