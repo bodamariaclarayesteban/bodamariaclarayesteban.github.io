@@ -429,3 +429,12 @@ main h2{font-size:clamp(38px,9vw,56px)!important;line-height:1.2}
 .env-names span{display:block;white-space:nowrap}
 .env-orn{visibility:hidden;height:0}
 @media (max-height:500px){.env-intro .env-names{font-size:22px}}
+/* Qué hacer en Cuenca: foto arriba de cada tarjeta; la última fila queda centrada */
+.activities .travel-grid.g-cuenca{display:flex;flex-wrap:wrap;justify-content:center}
+.g-cuenca .travel-card{display:flex;flex-direction:column;align-items:center;width:calc((100% - 36px)/3);padding:0 0 18px;overflow:hidden}
+.g-cuenca .travel-photo{display:block;width:100%;height:auto;aspect-ratio:3/2;object-fit:cover;margin-bottom:16px}
+.g-cuenca .travel-card h4,.g-cuenca .travel-card p{padding:0 14px}
+.activities .g-cuenca .travel-card p{margin-bottom:12px;color:#9f7159}
+.g-cuenca .travel-card a{margin-top:auto}
+@media (max-width:900px){.g-cuenca .travel-card{width:calc((100% - 18px)/2)}}
+@media (max-width:600px){.g-cuenca .travel-card{width:100%}}
