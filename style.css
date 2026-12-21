@@ -407,3 +407,17 @@ body.env-reveal #tabs,body.env-reveal main{animation:pageFade 2.4s ease .9s both
 /* Wedding planner: dos personas en el mismo bloque */
 #planner .planner-profile{margin-bottom:15px}
 #planner .planner-contact+.planner-contact{margin-top:18px;padding-top:20px;border-top:1px solid #d9c9b4}
+/* ===== Portada según la guía "Landing Boda MCE": fondo completo, verde #c6ccb4, beige #f1ecde, café #63321b ===== */
+body{background:#f1ecde}
+.hero{display:flex;flex-direction:column;height:auto;min-height:100vh;min-height:100svh;background:#e3eae5 url(FONDO/portada.jpg) center bottom/cover no-repeat;color:#63321b}
+.hero .intro{flex:1;justify-content:flex-start;padding:clamp(34px,6.5svh,70px) 22px clamp(34px,5svh,60px);font-family:'Baskervville','Libre Baskerville',serif}
+.hero .monogram{display:block;width:auto;height:clamp(58px,9svh,92px);margin-bottom:clamp(22px,5.5svh,52px)}
+.hero .eyebrow{margin:0 0 clamp(18px,3.6svh,34px);font-size:12px;letter-spacing:.22em}
+.hero h1{font-family:'altesse-std-24pt','Cormorant Garamond',cursive;font-weight:400;font-size:clamp(27px,8.2vw,46px);line-height:1.18;letter-spacing:0;max-width:none;margin:0}
+.hero h1 span{display:block;white-space:nowrap}
+.hero .line{display:none}
+.hero .date{margin:clamp(18px,3.6svh,34px) 0 0;font-size:13px;letter-spacing:.22em}
+.hero .actions{width:100%;max-width:420px;gap:clamp(10px,1.8svh,16px);margin-top:auto;padding-top:clamp(28px,6svh,56px)}
+.hero .actions button{font:13px 'Baskervville','Libre Baskerville',serif;letter-spacing:.16em;background:#c6ccb4;color:#63321b}
+.hero .actions span{display:none}
+@media (min-aspect-ratio:4/5){.hero{background-image:url(FONDO/portada-ancha.jpg);background-color:#e3e9e4;background-size:max(100%,calc(68vh * 3)) auto}.hero h1{font-size:clamp(36px,6.4svh,58px)}}
