@@ -429,12 +429,17 @@ main h2{font-size:clamp(38px,9vw,56px)!important;line-height:1.2}
 .env-names span{display:block;white-space:nowrap}
 .env-orn{visibility:hidden;height:0}
 @media (max-height:500px){.env-intro .env-names{font-size:22px}}
-/* Qué hacer en Cuenca: foto arriba de cada tarjeta; la última fila queda centrada */
-.activities .travel-grid.g-cuenca{display:flex;flex-wrap:wrap;justify-content:center}
-.g-cuenca .travel-card{display:flex;flex-direction:column;align-items:center;width:calc((100% - 36px)/3);padding:0 0 18px;overflow:hidden}
-.g-cuenca .travel-photo{display:block;width:100%;height:auto;aspect-ratio:3/2;object-fit:cover;margin-bottom:16px}
-.g-cuenca .travel-card h4,.g-cuenca .travel-card p{padding:0 14px}
-.activities .g-cuenca .travel-card p{margin-bottom:12px;color:#9f7159}
-.g-cuenca .travel-card a{margin-top:auto}
-@media (max-width:900px){.g-cuenca .travel-card{width:calc((100% - 18px)/2)}}
-@media (max-width:600px){.g-cuenca .travel-card{width:100%}}
+/* Qué hacer en Cuenca: tarjetas tipo postal, con ancho máximo para que las fotos no se agiganten */
+.activities .travel-grid.g-cuenca{display:flex;flex-wrap:wrap;justify-content:center;gap:34px 26px;max-width:1000px;margin:0 auto}
+.activities .g-cuenca .travel-card{display:flex;flex-direction:column;align-items:center;width:calc((100% - 52px)/3);padding:10px 10px 24px;border-radius:6px;background:#fbf9f4;border:1px solid #e8ddcb;box-shadow:0 14px 34px -18px #63321b40;transition:transform .45s ease,box-shadow .45s ease}
+.g-cuenca .travel-photo{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;border-radius:2px;margin-bottom:18px}
+.activities .g-cuenca .travel-card p{order:1;display:flex;align-items:center;gap:10px;margin:0 0 4px;font-size:10.5px;letter-spacing:.24em;text-transform:uppercase;color:#9f7159}
+.g-cuenca .travel-card p:before,.g-cuenca .travel-card p:after{content:'';width:18px;height:1px;background:#c6ccb4}
+.activities .g-cuenca .travel-card h4{order:2;margin:0 0 16px;padding:0 4px;font:400 29px/1.25 'altesse-std-24pt',cursive;color:#63321b;text-align:center}
+.activities .g-cuenca .travel-card a{order:3;margin-top:auto;display:inline-flex;align-items:center;gap:8px;padding:10px 22px;border-radius:999px;background:#c6ccb4;color:#63321b;font:400 11px 'Baskervville',serif;letter-spacing:.18em;text-transform:uppercase}
+@media (hover:hover){.activities .g-cuenca .travel-card:hover{transform:translateY(-5px);box-shadow:0 22px 40px -18px #63321b55}}
+@media (max-width:900px){.activities .g-cuenca .travel-card{width:calc((100% - 26px)/2)}}
+@media (max-width:600px){.activities .travel-grid.g-cuenca{gap:24px}.activities .g-cuenca .travel-card{width:100%;max-width:420px}}
+/* La letra del menú crece con la pantalla: así siempre hay recorrido para que se desplace */
+@media (min-width:2000px){nav#tabs button{font-size:.8vw}}
+@media (min-width:1200px) and (max-width:1999px){nav#tabs button{font-size:18px}}
