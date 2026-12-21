@@ -247,8 +247,9 @@ modal.querySelector('.wb-close').addEventListener('click',closeModal);
 modal.querySelector('.wb-backdrop').addEventListener('click',closeModal);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&modal.classList.contains('open'))closeModal()});
 const openInModal=(button,url,title)=>button.addEventListener('click',()=>openModal(url,title));
-// Formularios propios: el de confirmación ya envía a Wedibox. El de fotos se activa cuando su subida esté conectada
-// (PHOTO_UPLOAD, más abajo); mientras tanto se puede probar abriendo la página con ?nuevo
+// Formularios propios: el de confirmación ya envía a Wedibox. El de fotos está terminado, pero el almacenamiento
+// de Wedibox solo acepta subidas desde wedibox.com (CORS): poner PHOTOS_READY=true cuando autoricen este dominio.
+// Mientras tanto el diseño se puede ver abriendo la página con ?nuevo
 const RSVP_READY=true,PHOTOS_READY=false;
 const PREVIEW_OWN_FORMS=new URLSearchParams(location.search).has('nuevo');
 const OWN_RSVP=RSVP_READY||PREVIEW_OWN_FORMS,OWN_PHOTOS=PHOTOS_READY||PREVIEW_OWN_FORMS;
@@ -491,9 +492,27 @@ const openRs=()=>{clearTimeout(rsTimer);rsReset();rsRender();fxOpen(rs)};
 if(OWN_RSVP)actionButtons[0].addEventListener('click',openRs);
 
 // ===== Subir fotos: réplica de la página "Compartir fotos" de Wedibox =====
-// Subida: falta conectarla. Hace falta ver una vez cómo sube Wedibox (enlace firmado de S3 y registro de la foto).
-// Debe ser una función async (archivo, nombre, alAvanzar) => respuesta; al tenerla, también se pone PHOTOS_READY=true arriba.
-const PHOTO_UPLOAD=null;
+// Subida igual que Wedibox: se pide un enlace firmado y el archivo se envía directo a él. Solo imágenes, porque los
+// videos están desactivados en la configuración del evento (collectVideos)
+const newId=()=>crypto.randomUUID?crypto.randomUUID():'10000000-1000-4000-8000-100000000000'.replace(/[018]/g,c=>(c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16));
+const PHOTO_UPLOAD=async(file,name,onProgress)=>{
+  const album=(await getWbEvent()).albums[0].albumId,id=newId();
+  const ext=(/\.([a-z0-9]{2,5})$/i.exec(file.name)||[])[1]?.toLowerCase()||file.type.split('/')[1];
+  const r=await fetch('https://api-v2.wedibox.com/presigned-url-request',{method:'POST',headers:{'Content-Type':'application/json','x-api-key':WB_KEY},
+    body:JSON.stringify({uploadId:id,fileName:id+'.'+ext,contentType:file.type,folder:WB_EVENT+'/'+album+'/images/',
+      metadata:{timestamp:'',caption:'No caption provided',owner:name||'Unknown',contenttype:file.type},user_id:''})});
+  if(!r.ok)throw new Error(r.status);
+  const {url}=await r.json();if(!url)throw new Error('sin enlace');
+  // XMLHttpRequest porque fetch no informa el avance de la subida
+  await new Promise((ok,fail)=>{const x=new XMLHttpRequest();x.open('PUT',url);
+    x.setRequestHeader('Content-Type',file.type);x.setRequestHeader('Content-Disposition','attachment');x.setRequestHeader('ChecksumAlgorithm','SHA256');
+    x.upload.onprogress=e=>{if(e.lengthComputable)onProgress(e.loaded/e.total)};
+    x.onload=()=>x.status>=200&&x.status<300?ok():fail(new Error(x.status));x.onerror=()=>fail(new Error('red'));x.send(file)});
+};
+// Fotos HEIC de iPhone: se pasan a JPG si el navegador sabe leerlas; si no, devuelve null
+const isHeic=f=>/^image\/hei[cf]/.test(f.type)||/\.hei[cf]$/i.test(f.name);
+const heicToJpg=async f=>{try{const b=await createImageBitmap(f),c=document.createElement('canvas');c.width=b.width;c.height=b.height;c.getContext('2d').drawImage(b,0,0);
+  const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.92));return blob&&new File([blob],f.name.replace(/\.[^.]+$/,'')+'.jpg',{type:'image/jpeg'})}catch{return null}};
 const PH_MAX_FILES=30,PH_MAX_MB=25;
 const ph=fxModal('fx-photos','Subir fotos'),phBody=ph.querySelector('.fx-body');
 let phFiles=[],phBusy=false,phTimer=null;
@@ -509,16 +528,16 @@ ${state==='busy'?`<div class="fx-progress" role="progressbar" aria-valuemin="0" 
 <p class="msg-error" role="alert"${state==='error'?'':' hidden'}>${state==='error'?info:''}</p>
 <div class="msg-actions"><button type="button" class="msg-cancel" data-act="close"${phBusy?' disabled':''}>${esc(t('Cancelar'))}</button><button type="button" class="msg-send" data-act="upload"${!phFiles.length||phBusy?' disabled':''}>${esc(t(phBusy?'Subiendo…':'Subir fotos'))}</button></div>`;
 };
-const phAdd=list=>{let skipped=0;
-  for(const file of list){if(phFiles.length>=PH_MAX_FILES){skipped++;continue}
+const phAdd=async list=>{let skipped=0;
+  for(let file of [...list]){if(phFiles.length>=PH_MAX_FILES){skipped++;continue}
+    if(isHeic(file)){file=await heicToJpg(file);if(!file){skipped++;continue}}
     if(!/^image\//.test(file.type)||file.size>PH_MAX_MB*1048576){skipped++;continue}
     if(phFiles.some(f=>f.file.name===file.name&&f.file.size===file.size))continue;
     phFiles.push({file,url:URL.createObjectURL(file)})}
-  phRender(skipped?'error':'pick',skipped?esc(t('Algunos archivos no se agregaron: solo fotos de hasta')+' '+PH_MAX_MB+' MB, '+t('máximo')+' '+PH_MAX_FILES+' '+t('por envío')+'.'):'');
+  phRender(skipped?'error':'pick',skipped?esc(t('Algunos archivos no se agregaron: solo fotos JPG o PNG de hasta')+' '+PH_MAX_MB+' MB, '+t('máximo')+' '+PH_MAX_FILES+' '+t('por envío')+'.'):'');
 };
 const phUpload=async()=>{if(!phFiles.length||phBusy)return;
   const name=(phBody.querySelector('#ph-name')?.value||'').trim();phBody.dataset.name=name;
-  if(!PHOTO_UPLOAD){phRender('error',esc(t('La subida en línea aún no está conectada.'))+' <a href="'+WB_SHARE+'" target="_blank" rel="noopener noreferrer">'+esc(t('Súbelas en Wedibox'))+'</a>.');return}
   phBusy=true;let done=0;const pending=phFiles.filter(f=>f.status!=='up');
   phRender('busy',0);
   try{
