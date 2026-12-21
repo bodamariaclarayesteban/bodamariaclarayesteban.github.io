@@ -341,18 +341,23 @@ body.env-showing .lang-switch{position:fixed;z-index:2100}
    La bisagra queda en y = 530 / 1377 = 38.48947% del lienzo del sobre abierto. */
 .env-open-body{position:absolute;top:0;left:0;width:100%;height:100%;z-index:1;-webkit-clip-path:inset(38.48947% 0 0 0);clip-path:inset(38.48947% 0 0 0)}
 /* La solapa se dibuja en un lienzo: gira en 3D sobre la bisagra y el papel se curva al abrirse */
-.env-flap-canvas{position:absolute;z-index:4;pointer-events:none;filter:drop-shadow(0 var(--sy,7px) var(--sb,9px) rgba(48,45,25,var(--so,.24)))}
-.env-card-clip{-webkit-clip-path:inset(-100% -20% .9% -20%);clip-path:inset(-100% -20% .9% -20%);position:absolute;top:0;right:0;bottom:0;left:0;z-index:2}
+.env-flap-canvas{position:absolute;z-index:4;pointer-events:none}
+/* Recorte rectangular con overflow (más barato que clip-path en el celular): deja libre arriba y a los lados */
+.env-card-clip{position:absolute;top:-100%;right:-20%;bottom:.9%;left:-20%;overflow:hidden;z-index:2}
 /* La tarjeta se maqueta 1.7 veces más grande y se reduce con scale: así al acercarla el navegador no estira
    una versión pequeña y el texto se ve nítido. Tamaño visible: 81.46% × 89.97% del arte, base al 20.5% */
-.env-card{--k:1.7;--travel:51.48235%;position:absolute;left:-19.23958%;bottom:-10.99050%;width:138.47916%;height:152.95394%;transform:translate3d(0,var(--travel),0) scale(.588235);filter:drop-shadow(0 17px 24px rgba(40,35,18,.32))}
-.env-open-pocket{position:absolute;top:0;right:0;bottom:0;left:0;z-index:3;filter:drop-shadow(0 16px 22px rgba(55,48,25,.24)) drop-shadow(0 3px 5px rgba(55,48,25,.12));pointer-events:none}
-.env-open-front{width:100%;height:100%;-webkit-clip-path:polygon(0.00% 38.20%,1.13% 38.20%,3.91% 39.36%,6.68% 40.09%,9.46% 40.74%,12.24% 41.39%,15.02% 42.99%,17.80% 44.81%,20.57% 46.62%,23.35% 48.37%,26.13% 49.82%,28.91% 51.49%,31.68% 53.38%,34.46% 55.12%,37.24% 56.64%,40.02% 58.46%,42.80% 59.91%,45.57% 61.66%,47.66% 62.89%,49.05% 63.69%,50.00% 63.83%,51.13% 63.76%,52.52% 63.18%,53.91% 62.53%,55.30% 61.66%,56.68% 60.86%,59.46% 59.11%,62.24% 57.52%,65.02% 55.85%,67.80% 53.89%,70.57% 52.21%,73.35% 50.76%,76.13% 49.02%,78.91% 47.35%,81.68% 45.61%,84.46% 43.94%,87.24% 42.19%,90.02% 40.96%,92.80% 40.31%,95.57% 39.72%,98.35% 39.07%,98.78% 38.93%,100.00% 38.93%,100.00% 100.00%,0.00% 100.00%);clip-path:polygon(0.00% 38.20%,1.13% 38.20%,3.91% 39.36%,6.68% 40.09%,9.46% 40.74%,12.24% 41.39%,15.02% 42.99%,17.80% 44.81%,20.57% 46.62%,23.35% 48.37%,26.13% 49.82%,28.91% 51.49%,31.68% 53.38%,34.46% 55.12%,37.24% 56.64%,40.02% 58.46%,42.80% 59.91%,45.57% 61.66%,47.66% 62.89%,49.05% 63.69%,50.00% 63.83%,51.13% 63.76%,52.52% 63.18%,53.91% 62.53%,55.30% 61.66%,56.68% 60.86%,59.46% 59.11%,62.24% 57.52%,65.02% 55.85%,67.80% 53.89%,70.57% 52.21%,73.35% 50.76%,76.13% 49.02%,78.91% 47.35%,81.68% 45.61%,84.46% 43.94%,87.24% 42.19%,90.02% 40.96%,92.80% 40.31%,95.57% 39.72%,98.35% 39.07%,98.78% 38.93%,100.00% 38.93%,100.00% 100.00%,0.00% 100.00%)}
+.env-card{--k:1.7;--travel:51.48235%;position:absolute;left:.54316%;bottom:-5.97213%;width:98.91369%;height:76.82267%;transform:translate3d(0,var(--travel),0) scale(.588235);box-shadow:0 17px 48px rgba(40,35,18,.32)}
+.env-open-pocket{position:absolute;top:0;right:0;bottom:0;left:0;z-index:3;pointer-events:none}
+/* Sombras hechas con box-shadow: con filter:drop-shadow el celular las recalcula en cada cuadro */
+.env-pocket-shadow{position:absolute;top:72%;right:1%;bottom:.6%;left:1%;box-shadow:0 16px 40px rgba(55,48,25,.3),0 3px 9px rgba(55,48,25,.16)}
+.env-open-front{position:relative;width:100%;height:100%}
 /* Sobre cerrado: solo la solapa; el cuerpo es el del sobre abierto para que encaje al girar.
    La bisagra queda en y = 3 / 850 = 0.35294% de la imagen cerrada. */
 .env-closed-flap{position:absolute;left:.34722%;bottom:0;width:99.30556%;height:61.72840%;z-index:4;transform-origin:50% .35294%;filter:drop-shadow(0 10px 14px rgba(48,45,25,.22));pointer-events:none}
 .env-closed{width:100%;height:100%;-webkit-clip-path:polygon(-1.75% -2.35%,101.75% -2.35%,101.75% 0.94%,99.21% 0.94%,98.95% 2.82%,98.60% 5.18%,98.25% 7.53%,97.90% 9.65%,97.55% 11.53%,97.20% 13.06%,96.85% 14.24%,96.42% 15.29%,95.89% 16.12%,95.28% 16.71%,94.58% 17.53%,93.79% 18.35%,93.01% 18.94%,92.92% 18.94%,52.45% 59.65%,51.92% 60.12%,51.31% 60.59%,50.70% 60.94%,50.00% 61.18%,49.30% 60.94%,48.69% 60.59%,48.08% 60.12%,47.55% 59.65%,6.99% 18.94%,6.21% 18.35%,5.42% 17.53%,4.72% 16.71%,4.11% 16.12%,3.58% 15.29%,3.15% 14.24%,2.80% 13.06%,2.45% 11.53%,2.10% 9.65%,1.75% 7.53%,1.40% 5.18%,1.05% 2.82%,0.79% 0.94%,-1.75% 0.94%);clip-path:polygon(-1.75% -2.35%,101.75% -2.35%,101.75% 0.94%,99.21% 0.94%,98.95% 2.82%,98.60% 5.18%,98.25% 7.53%,97.90% 9.65%,97.55% 11.53%,97.20% 13.06%,96.85% 14.24%,96.42% 15.29%,95.89% 16.12%,95.28% 16.71%,94.58% 17.53%,93.79% 18.35%,93.01% 18.94%,92.92% 18.94%,52.45% 59.65%,51.92% 60.12%,51.31% 60.59%,50.70% 60.94%,50.00% 61.18%,49.30% 60.94%,48.69% 60.59%,48.08% 60.12%,47.55% 59.65%,6.99% 18.94%,6.21% 18.35%,5.42% 17.53%,4.72% 16.71%,4.11% 16.12%,3.58% 15.29%,3.15% 14.24%,2.80% 13.06%,2.45% 11.53%,2.10% 9.65%,1.75% 7.53%,1.40% 5.18%,1.05% 2.82%,0.79% 0.94%,-1.75% 0.94%)}
-.env-seal{position:absolute;z-index:5;left:49.91319%;top:75.67175%;width:17.36111%;height:14.52433%;transform:translate(-50%,-50%);animation:envPulse 2.4s ease-in-out infinite;filter:drop-shadow(0 4px 5px rgba(45,30,10,.35))}
+.env-seal{position:absolute;z-index:5;left:49.91319%;top:75.67175%;width:17.36111%;height:14.52433%;transform:translate(-50%,-50%);animation:envPulse 2.4s ease-in-out infinite}
+.env-seal:before{content:'';position:absolute;top:10%;right:4%;bottom:-2%;left:4%;border-radius:50%;box-shadow:0 3px 9px rgba(45,30,10,.45);transition:opacity .2s}
+.env-intro.is-open .env-seal:before{opacity:0}
 .seal-half{position:absolute;top:0;right:0;bottom:0;left:0;will-change:transform,opacity}
 .seal-half img{width:100%;height:100%}
 .seal-half.l{-webkit-clip-path:polygon(-15% -15%,53% -15%,47% 22%,56% 44%,46% 63%,54% 82%,49% 115%,-15% 115%);clip-path:polygon(-15% -15%,53% -15%,47% 22%,56% 44%,46% 63%,54% 82%,49% 115%,-15% 115%)}
@@ -443,3 +448,6 @@ main h2{font-size:clamp(38px,9vw,56px)!important;line-height:1.2}
 /* La letra del menú crece con la pantalla: así siempre hay recorrido para que se desplace */
 @media (min-width:2000px){nav#tabs button{font-size:.8vw}}
 @media (min-width:1200px) and (max-width:1999px){nav#tabs button{font-size:18px}}
+/* Celular: menos trabajo en segundo plano mientras se abre el sobre */
+@media (max-width:600px),(hover:none){.env-glow{animation:none}body.env-reveal .hero{animation-name:pageFade;animation-duration:1.8s}}
+.env-intro.is-open .env-glow{animation-play-state:paused}
