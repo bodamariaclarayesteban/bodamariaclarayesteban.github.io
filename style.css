@@ -342,7 +342,7 @@ body.env-showing .lang-switch{position:fixed;z-index:2100}
 .env-open-body{position:absolute;top:0;left:0;width:100%;height:100%;z-index:1;-webkit-clip-path:inset(38.48947% 0 0 0);clip-path:inset(38.48947% 0 0 0)}
 /* La solapa se dibuja en un lienzo: gira en 3D sobre la bisagra y el papel se curva al abrirse */
 .env-flap-canvas{position:absolute;z-index:4;pointer-events:none;filter:drop-shadow(0 var(--sy,7px) var(--sb,9px) rgba(48,45,25,var(--so,.24)))}
-.env-card-clip{-webkit-clip-path:inset(-20% -20% .9% -20%);clip-path:inset(-20% -20% .9% -20%);position:absolute;top:0;right:0;bottom:0;left:0;z-index:2}
+.env-card-clip{-webkit-clip-path:inset(-100% -20% .9% -20%);clip-path:inset(-100% -20% .9% -20%);position:absolute;top:0;right:0;bottom:0;left:0;z-index:2}
 /* La tarjeta se maqueta 1.7 veces más grande y se reduce con scale: así al acercarla el navegador no estira
    una versión pequeña y el texto se ve nítido. Tamaño visible: 81.46% × 89.97% del arte, base al 20.5% */
 .env-card{--k:1.7;--travel:51.48235%;position:absolute;left:-19.23958%;bottom:-10.99050%;width:138.47916%;height:152.95394%;transform:translate3d(0,var(--travel),0) scale(.588235);filter:drop-shadow(0 17px 24px rgba(40,35,18,.32))}
