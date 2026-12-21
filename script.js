@@ -106,7 +106,7 @@ if(envIntro){
   window.addEventListener('resize',()=>{if(envIntro.isConnected&&!envIntro.classList.contains('is-open'))sizeFlap()});
 
   // Tiempos (ms desde el toque)
-  const T={flapA:450,flapD:1500,letA:1800,letD:800,outA:2450,outD:850,reveal:4100,fadeD:1800,end:5900};
+  const T={flapA:450,flapD:1500,letA:1800,letD:800,outA:2450,outD:850,reveal:3500,fadeD:1400,end:5000};
   let t0=0,travel=94.43066,revealed=false,finished=false,raf=0,cam={x:0,y:0,s:1,card:1,drop:0};
   const reveal=()=>{
     if(revealed)return;revealed=true;
@@ -124,7 +124,7 @@ if(envIntro){
     const W=art.offsetWidth,H=art.offsetHeight,r=art.getBoundingClientRect(),vw=envIntro.clientWidth,vh=envIntro.clientHeight;
     const s=Math.min(1,vh*.95/H);
     cam={s,x:vw/2-(r.left+r.width/2),y:vh/2-(r.top+r.height/2),drop:W*.95,
-      card:Math.min(vh*.92/(W*.7792),vw*.94/(W*.5903))/s,down:W*.1196};
+      card:Math.min(vh*.92/(W*.9352),vw*.94/(W*.7083))/s,down:W*.1973};
     // Se escala respecto al centro del arte (sobre + solapa abierta)
     envEl.style.transformOrigin='50% '+(envEl.offsetHeight-H/2)+'px';
   };
