@@ -107,7 +107,7 @@ if(envIntro){
 
   // Tiempos (ms desde el toque)
   const T={flapA:450,flapD:1500,letA:1650,letD:1350,outA:2550,outD:1350,reveal:4000,fadeD:1400,end:5500};
-  let t0=0,travel=94.43066,revealed=false,finished=false,raf=0,cam={x:0,y:0,s:1,card:1,drop:0};
+  let t0=0,travel=51.48235,k=1.7,revealed=false,finished=false,raf=0,cam={x:0,y:0,s:1,card:1,drop:0};
   const reveal=()=>{
     if(revealed)return;revealed=true;
     unlockScroll();window.scrollTo(0,0);
@@ -124,7 +124,7 @@ if(envIntro){
     const W=art.offsetWidth,H=art.offsetHeight,r=art.getBoundingClientRect(),vw=envIntro.clientWidth,vh=envIntro.clientHeight;
     const s=Math.min(1,vh*.95/H);
     cam={s,x:vw/2-(r.left+r.width/2),y:vh/2-(r.top+r.height/2),drop:W*.95,
-      card:Math.min(vh*.92/(W*.9352),vw*.94/(W*.7083))/s,down:W*.1973};
+      card:Math.min(vh*.92/(W*1.0755),vw*.94/(W*.8146))/s,down:W*.1851};
     // Se escala respecto al centro del arte (sobre + solapa abierta)
     envEl.style.transformOrigin='50% '+(envEl.offsetHeight-H/2)+'px';
   };
@@ -150,7 +150,7 @@ if(envIntro){
     [body,pocket,canvas].forEach(el=>{el.style.transform=away;el.style.opacity=fade});
     if(po>0){cardClip.style.overflow='visible';cardClip.style.clipPath='none'}
     // La subida y el acercamiento se suman, así no hay saltos ni paradas entre uno y otro
-    letter.style.transform='translate3d(0,calc('+(travel*(1-rise))+'% + '+(cam.down*po)+'px),0) scale('+(1+(cam.card-1)*po)+')';
+    letter.style.transform='translate3d(0,calc('+(travel*(1-rise))+'% + '+(cam.down*po)+'px),0) scale('+((1+(cam.card-1)*po)/k)+')';
     // Fundido hacia la página
     if(t>=T.reveal)reveal();
     const pfd=prog(t,T.reveal,T.fadeD);
@@ -166,7 +166,8 @@ if(envIntro){
     music.play().catch(()=>{});music.pause();
     envIntro.classList.add('is-open');envBtn.setAttribute('aria-expanded','true');
     envIntro.style.transition='none';
-    travel=parseFloat(getComputedStyle(letter).getPropertyValue('--travel'))||94.43;
+    travel=parseFloat(getComputedStyle(letter).getPropertyValue('--travel'))||51.48;
+    k=parseFloat(getComputedStyle(letter).getPropertyValue('--k'))||1.7;
     // Se detienen las animaciones de reposo antes de medir
     stage.style.animation=envEl.style.animation=seal.style.animation='none';
     sizeFlap();buildFaces();measure();
