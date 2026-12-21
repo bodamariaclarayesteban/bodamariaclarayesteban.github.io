@@ -106,7 +106,7 @@ if(envIntro){
   window.addEventListener('resize',()=>{if(envIntro.isConnected&&!envIntro.classList.contains('is-open'))sizeFlap()});
 
   // Tiempos (ms desde el toque)
-  const T={flapA:450,flapD:1500,letA:1650,letD:1350,outA:2550,outD:1350,reveal:4000,fadeD:1400,end:5500};
+  const T={flapA:450,flapD:1500,letA:1650,letD:1350,envA:2450,envD:1100,outA:2750,outD:1250,reveal:4000,fadeD:1400,end:5500};
   let t0=0,travel=51.48235,k=1.7,revealed=false,finished=false,raf=0,cam={x:0,y:0,s:1,card:1,drop:0};
   const reveal=()=>{
     if(revealed)return;revealed=true;
@@ -123,7 +123,7 @@ if(envIntro){
   const measure=()=>{
     const W=art.offsetWidth,H=art.offsetHeight,r=art.getBoundingClientRect(),vw=envIntro.clientWidth,vh=envIntro.clientHeight;
     const s=Math.min(1,vh*.95/H);
-    cam={s,x:vw/2-(r.left+r.width/2),y:vh/2-(r.top+r.height/2),drop:W*.95,
+    cam={s,x:vw/2-(r.left+r.width/2),y:vh/2-(r.top+r.height/2),drop:vh*.9/s,
       card:Math.min(vh*.92/(W*1.0755),vw*.94/(W*.8146))/s,down:W*.1851};
     // Se escala respecto al centro del arte (sobre + solapa abierta)
     envEl.style.transformOrigin='50% '+(envEl.offsetHeight-H/2)+'px';
@@ -145,10 +145,10 @@ if(envIntro){
     if(flap!==angle)drawFlap(flap);
     // Tarjeta: se desliza fuera del sobre y, antes de terminar de subir, empieza a acercarse
     const rise=easeSoft(prog(t,T.letA,T.letD)),po=easeSoft(prog(t,T.outA,T.outD));
-    // El sobre baja y se desvanece mientras la tarjeta queda al frente
-    const away='translate3d(0,'+(cam.drop*po)+'px,0)',fade=1-clamp((po-.6)/.4);
-    [body,pocket,canvas].forEach(el=>{el.style.transform=away;el.style.opacity=fade});
-    if(po>0){cardClip.style.overflow='visible';cardClip.style.clipPath='none'}
+    // El sobre baja entero, sin transparentarse, hasta salir de la pantalla: nunca se ve a través de la tarjeta
+    const pd=easeIO(prog(t,T.envA,T.envD)),away='translate3d(0,'+(cam.drop*pd)+'px,0)';
+    [body,pocket,canvas].forEach(el=>{el.style.transform=away;el.style.visibility=pd<1?'':'hidden'});
+    if(pd>0){cardClip.style.overflow='visible';cardClip.style.clipPath='none'}
     // La subida y el acercamiento se suman, así no hay saltos ni paradas entre uno y otro
     letter.style.transform='translate3d(0,calc('+(travel*(1-rise))+'% + '+(cam.down*po)+'px),0) scale('+((1+(cam.card-1)*po)/k)+')';
     // Fundido hacia la página
