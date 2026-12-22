@@ -33,7 +33,7 @@ const I18N_EN={
   'Estamos muy felices de que nos acompañen!':'We are so happy you will join us!',
   '16H30':'4:30 PM',
   'Recepción: Hacienda Los Pinos':'Reception: Hacienda Los Pinos',
-  'Distancia del evento: 30 minutos en vehículo':'Distance to the venue: 30 minutes by car',
+  'Distancia del evento: 20 minutos en vehículo':'Distance to the venue: 20 minutes by car',
   // Clima
   'Sensación':'Feels like','Humedad':'Humidity','Viento':'Wind',
   'No pudimos cargar el clima.':'We couldn\u2019t load the weather.',
