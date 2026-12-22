@@ -33,7 +33,7 @@ const I18N_EN={
   // Ceremonia
   'Fecha de nuestra boda':'Our Wedding Date',
   'Estamos muy felices de que nos acompañen!':'We are so happy you will join us!',
-  '16H30':'4:30 PM',
+  'La ceremonia dará inicio a las 16h30':'The ceremony will begin at 4:30 PM',
   'Recepción: Hacienda Los Pinos':'Reception: Hacienda Los Pinos',
   'Distancia del evento: 20 minutos en vehículo':'Distance to the venue: 20 minutes by car',
   // Clima
