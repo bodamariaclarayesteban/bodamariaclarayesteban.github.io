@@ -314,7 +314,8 @@ body.env-showing{overflow:hidden}
 html:has(body.env-showing){scrollbar-gutter:stable}
 body.env-showing .music-btn{opacity:0;pointer-events:none}
 .music-btn{transition:opacity .8s ease}
-body.env-showing .lang-switch{position:fixed;z-index:2100}
+body.env-showing .lang-switch{position:fixed}
+.env-intro~.lang-switch{z-index:2100}
 .env-intro{--w:min(84vw,430px,52vh);position:fixed;top:0;right:0;bottom:0;left:0;z-index:2000;display:grid;place-items:center;overflow:hidden;padding:24px 16px calc(24px + env(safe-area-inset-bottom));background:radial-gradient(ellipse at 50% 38%,#fbf8f0 0%,#f1ecde 48%,#e8dcc6 100%);color:#63321b;touch-action:none;cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;transition:opacity 1.6s cubic-bezier(.4,0,.2,1),visibility 0s linear 1.6s}
 .env-intro:before{content:'';position:absolute;top:14px;right:14px;bottom:14px;left:14px;border:1px solid #c9a96e66;border-radius:4px;pointer-events:none}
 .env-intro:after{content:'';position:absolute;top:20px;right:20px;bottom:20px;left:20px;border:1px solid #c9a96e33;border-radius:2px;pointer-events:none}
@@ -383,7 +384,9 @@ body.env-showing .lang-switch{position:fixed;z-index:2100}
 .env-intro.is-open .env-hint,.env-intro.is-open .env-eyebrow,.env-intro.is-open .env-orn,.env-intro.is-open .env-names,.env-intro.is-open .env-date{opacity:0;animation:none;transition:opacity .45s ease}
 /* 2. La solapa se abre despacio */
 /* 3. La tarjeta sale del sobre */
-/* 4. Fundido hacia la página */
+/* 4. La foto se disuelve en una luz marfil y de ahí aparece la página */
+.env-veil{position:absolute;top:0;right:0;bottom:0;left:0;z-index:10;opacity:0;pointer-events:none;background:radial-gradient(ellipse at 50% 42%,#fffdf8 0%,#faf5ea 55%,#f1ecde 100%)}
+.env-intro.is-open .env-veil{will-change:opacity}.env-intro.is-open .env-stage{will-change:transform}
 .env-intro.is-gone .env-petals{opacity:0;transition:opacity 1.6s ease}
 @media (max-height:600px){.env-intro{--w:min(70vw,330px,48vh)}.env-orn{margin-bottom:18px}.env-names{margin-top:20px}.env-hint{margin-top:14px}}
 @media (max-height:500px){.env-intro{--w:min(58vh,260px,44vh);padding-top:12px;padding-bottom:12px}.env-orn{display:none}.env-eyebrow{margin-bottom:14px}.env-names{margin-top:14px;font-size:26px}.env-hint{margin-top:10px}}

@@ -120,9 +120,10 @@ if(envIntro){
   [$('.env-closed'),$('.env-open-body')].forEach(img=>img.addEventListener('load',buildFaces));
   window.addEventListener('resize',()=>{if(envIntro.isConnected&&!envIntro.classList.contains('is-open'))sizeFlap()});
 
-  // Tiempos (ms desde el toque). La página empieza a aparecer mientras la tarjeta termina de salir del sobre
-  const T={flapA:175,flapD:1265,letA:1090,letD:1520,envA:1230,envD:1345,reveal:2630,fadeD:820,end:3450};
-  let t0=0,clock=0,travel=51.48235,k=1.7,revealed=false,finished=false,raf=0,cam={x:0,y:0,s:1};
+  // Tiempos (ms desde el toque). La foto sale (letA + letD), se queda quieta medio segundo,
+  // se disuelve en una luz marfil (veil) y de esa luz aparece la página (reveal)
+  const T={flapA:175,flapD:1265,letA:1090,letD:1520,envA:1230,envD:1345,veil:3130,veilD:900,reveal:3830,fadeD:1300,end:5130};
+  let t0=0,clock=0,travel=51.48235,k=1.7,veiled=false,revealed=false,finished=false,raf=0,cam={x:0,y:0,s:1};
   const reveal=()=>{
     if(revealed)return;revealed=true;
     unlockScroll();window.scrollTo(0,0);
@@ -167,6 +168,14 @@ if(envIntro){
     const dip='translate3d(0,'+cam.dip*pd+'px,0)';
     [body,pocket,canvas].forEach(el=>{el.style.transform=dip});
     letter.style.transform='translate3d(0,calc('+(travel*(1-rise))+'% + '+-cam.up*rise+'px),0) scale('+1/k+')';
+    // Luz marfil que cubre la foto mientras se acerca apenas
+    if(t>=T.veil&&!veiled){
+      veiled=true;
+      if(envIntro.animate){
+        $('.env-veil').animate([{opacity:0},{opacity:1}],{duration:T.veilD,easing:'ease-in-out',fill:'forwards'});
+        stage.animate([{transform:'scale(1)'},{transform:'scale(1.05)'}],{duration:T.veilD+300,easing:'ease-in-out',fill:'forwards'});
+      }
+    }
     // Fundido hacia la página: la página ya está dibujada debajo y solo se desvanece el sobre.
     // Lo hace el navegador por su cuenta (animate), así no se traba aunque la página esté ocupada
     if(t>=T.reveal&&!revealed){
