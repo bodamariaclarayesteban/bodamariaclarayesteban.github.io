@@ -605,13 +605,14 @@ applyLang(savedLang);
     if(!drag)return;
     const dx=e.clientX-drag.x;
     if(!drag.moved&&Math.abs(dx)<5)return;
-    drag.moved=true;nav.classList.add('dragging');
+    drag.moved=true;if(Math.abs(dx)>18)drag.far=true;nav.classList.add('dragging');
     nav.scrollLeft=wrap(drag.left-dx);
   });
   const release=()=>{
     if(!drag)return;
-    // El clic que llega al soltar un arrastre no debe cambiar de sección
-    if(drag.moved){dragged=true;setTimeout(()=>{dragged=false})}
+    // El clic que llega al soltar un arrastre no debe cambiar de sección.
+    // Un movimiento corto al presionar (pulso de la mano) sigue contando como clic
+    if(drag.far){dragged=true;setTimeout(()=>{dragged=false})}
     drag=null;touching=false;userUntil=performance.now()+1500;nav.classList.remove('dragging');
   };
   ['pointerup','pointercancel','blur'].forEach(n=>window.addEventListener(n,release));
