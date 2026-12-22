@@ -342,9 +342,9 @@ body.env-showing .lang-switch{position:fixed;z-index:2100}
 .env-flap-canvas{position:absolute;z-index:4;pointer-events:none}
 /* Recorte rectangular con overflow (más barato que clip-path en el celular): deja libre arriba y a los lados */
 .env-card-clip{position:absolute;top:-100%;right:-20%;bottom:.9%;left:-20%;overflow:hidden;z-index:2}
-/* La tarjeta se maqueta 1.7 veces más grande y se reduce con scale: así al acercarla el navegador no estira
+/* Lo que sale del sobre es la foto de los novios (story.jpeg). Se maqueta 1.7 veces más grande y se reduce con scale: así al acercarla el navegador no estira
    una versión pequeña y el texto se ve nítido. Tamaño visible: 81.46% × 89.97% del arte, base al 20.5% */
-.env-card{--k:1.7;--travel:51.48235%;position:absolute;left:.54316%;bottom:-5.97213%;width:98.91369%;height:76.82267%;transform:translate3d(0,var(--travel),0) scale(.588235);box-shadow:0 17px 48px rgba(40,35,18,.32)}
+.env-card{object-fit:cover;object-position:50% 0;--k:1.7;--travel:51.48235%;position:absolute;left:.54316%;bottom:-5.97213%;width:98.91369%;height:76.82267%;transform:translate3d(0,var(--travel),0) scale(.588235);box-shadow:0 17px 48px rgba(40,35,18,.32)}
 .env-open-pocket{position:absolute;top:0;right:0;bottom:0;left:0;z-index:3;pointer-events:none}
 /* Sombras hechas con box-shadow: con filter:drop-shadow el celular las recalcula en cada cuadro */
 .env-pocket-shadow{position:absolute;top:72%;right:1%;bottom:.6%;left:1%;box-shadow:0 16px 40px rgba(55,48,25,.3),0 3px 9px rgba(55,48,25,.16)}
