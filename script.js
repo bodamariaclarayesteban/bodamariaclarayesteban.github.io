@@ -580,7 +580,7 @@ applyLang(savedLang);
   const measure=()=>{
     if(!copies.length)addCopy();
     setW=copies[0][0].offsetLeft-items[0].offsetLeft;pad=items[0].offsetLeft;
-    while(setW>0&&copies.length<8&&setW*copies.length<nav.clientWidth+pad)addCopy();
+    while(setW>0&&copies.length<8&&setW*(copies.length-1)<nav.clientWidth+pad)addCopy();
   };
   measure();
   // El idioma, las letras o el tamaño de pantalla cambian los anchos: se vuelve a medir
@@ -591,10 +591,34 @@ applyLang(savedLang);
   if(window.ResizeObserver){const ro=new ResizeObserver(measure);items.forEach(b=>ro.observe(b))}
   // Solo se cede el control mientras el dedo arrastra el menú (y su impulso) o se usa el teclado
   let touching=false,userUntil=0,pos=0,last=0;
-  nav.addEventListener('touchstart',()=>{touching=true},{passive:true});
-  ['touchend','touchcancel'].forEach(n=>nav.addEventListener(n,()=>{touching=false;userUntil=performance.now()+150},{passive:true}));
-  nav.addEventListener('wheel',()=>{userUntil=performance.now()+150},{passive:true});
-  nav.addEventListener('scroll',()=>{if(!touching&&performance.now()<userUntil)userUntil=performance.now()+120},{passive:true});
+  // Lleva la posición a la copia central (se ve igual) para que haya recorrido hacia ambos lados
+  const wrap=x=>setW>0?((x-setW/2)%setW+setW)%setW+setW/2:x;
+  const center=()=>{const x=wrap(nav.scrollLeft);if(Math.abs(x-nav.scrollLeft)>1)nav.scrollLeft=x};
+  // Arrastre con el mouse (con el dedo ya lo hace el navegador)
+  let drag=null,dragged=false;
+  nav.addEventListener('pointerdown',e=>{
+    if(e.pointerType!=='mouse'||e.button!==0)return;
+    center();drag={x:e.clientX,left:nav.scrollLeft,moved:false};touching=true;
+  });
+  window.addEventListener('pointermove',e=>{
+    if(!drag)return;
+    const dx=e.clientX-drag.x;
+    if(!drag.moved&&Math.abs(dx)<5)return;
+    drag.moved=true;nav.classList.add('dragging');
+    nav.scrollLeft=wrap(drag.left-dx);
+  });
+  const release=()=>{
+    if(!drag)return;
+    // El clic que llega al soltar un arrastre no debe cambiar de sección
+    if(drag.moved){dragged=true;setTimeout(()=>{dragged=false})}
+    drag=null;touching=false;userUntil=performance.now()+1500;nav.classList.remove('dragging');
+  };
+  ['pointerup','pointercancel','blur'].forEach(n=>window.addEventListener(n,release));
+  nav.addEventListener('click',e=>{if(dragged){e.preventDefault();e.stopPropagation()}},true);
+  nav.addEventListener('touchstart',()=>{center();touching=true},{passive:true});
+  ['touchend','touchcancel'].forEach(n=>nav.addEventListener(n,()=>{touching=false;userUntil=performance.now()+1500},{passive:true}));
+  nav.addEventListener('wheel',()=>{center();userUntil=performance.now()+1500},{passive:true});
+  nav.addEventListener('scroll',()=>{if(!touching&&performance.now()<userUntil)userUntil=Math.max(userUntil,performance.now()+120)},{passive:true});
   const step=now=>{
     const dt=Math.min(now-(last||now),50);last=now;
     if(document.body.classList.contains('env-showing'))pos=0; // empieza desde la primera al abrirse el sobre
