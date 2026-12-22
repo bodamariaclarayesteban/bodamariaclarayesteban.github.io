@@ -591,14 +591,15 @@ applyLang(savedLang);
   if(window.ResizeObserver){const ro=new ResizeObserver(measure);items.forEach(b=>ro.observe(b))}
   // Solo se cede el control mientras el dedo arrastra el menú (y su impulso) o se usa el teclado
   let touching=false,userUntil=0,pos=0,last=0;
-  // Lleva la posición a la copia central (se ve igual) para que haya recorrido hacia ambos lados
+  // Lleva la posición a la copia central (se ve igual) para que haya recorrido hacia ambos lados.
+  // Nunca al presionar: cambiaría el botón que está bajo el cursor y el clic se perdería
   const wrap=x=>setW>0?((x-setW/2)%setW+setW)%setW+setW/2:x;
   const center=()=>{const x=wrap(nav.scrollLeft);if(Math.abs(x-nav.scrollLeft)>1)nav.scrollLeft=x};
   // Arrastre con el mouse (con el dedo ya lo hace el navegador)
   let drag=null,dragged=false;
   nav.addEventListener('pointerdown',e=>{
     if(e.pointerType!=='mouse'||e.button!==0)return;
-    center();drag={x:e.clientX,left:nav.scrollLeft,moved:false};touching=true;
+    drag={x:e.clientX,left:nav.scrollLeft,moved:false};touching=true;
   });
   window.addEventListener('pointermove',e=>{
     if(!drag)return;
@@ -615,7 +616,7 @@ applyLang(savedLang);
   };
   ['pointerup','pointercancel','blur'].forEach(n=>window.addEventListener(n,release));
   nav.addEventListener('click',e=>{if(dragged){e.preventDefault();e.stopPropagation()}},true);
-  nav.addEventListener('touchstart',()=>{center();touching=true},{passive:true});
+  nav.addEventListener('touchstart',()=>{touching=true},{passive:true});
   ['touchend','touchcancel'].forEach(n=>nav.addEventListener(n,()=>{touching=false;userUntil=performance.now()+1500},{passive:true}));
   nav.addEventListener('wheel',()=>{center();userUntil=performance.now()+1500},{passive:true});
   nav.addEventListener('scroll',()=>{if(!touching&&performance.now()<userUntil)userUntil=Math.max(userUntil,performance.now()+120)},{passive:true});
@@ -625,7 +626,7 @@ applyLang(savedLang);
     else if(touching||now<userUntil||items.some(b=>b.matches(':focus-visible')))pos=nav.scrollLeft;
     else if(setW>0){
       pos+=dt*SPEED/1000;
-      while(pos>=setW+pad)pos-=setW;
+      pos=wrap(pos);
       nav.scrollLeft=pos;
     }
     requestAnimationFrame(step);
