@@ -384,8 +384,8 @@ body.env-showing .lang-switch{position:fixed;z-index:2100}
 /* 4. Fundido hacia la página */
 .env-intro.is-gone .env-petals{opacity:0;transition:opacity 1.6s ease}
 body.env-showing .hero,body.env-showing #tabs,body.env-showing main{opacity:0}
-body.env-reveal .hero{animation:pageIn 2.6s cubic-bezier(.25,.1,.25,1) .3s both}
-body.env-reveal #tabs,body.env-reveal main{animation:pageFade 2.4s ease .9s both}
+body.env-reveal .hero{animation:pageIn 1.4s cubic-bezier(.25,.1,.25,1) both}
+body.env-reveal #tabs,body.env-reveal main{animation:pageFade 1.2s ease .2s both}
 @keyframes pageIn{from{opacity:0;transform:scale(1.025)}to{opacity:1;transform:none}}
 @keyframes pageFade{from{opacity:0}to{opacity:1}}
 @media (max-height:600px){.env-intro{--w:min(70vw,330px,48vh)}.env-orn{margin-bottom:18px}.env-names{margin-top:20px}.env-hint{margin-top:14px}}
@@ -447,7 +447,7 @@ main h2{font-size:clamp(38px,9vw,56px)!important;line-height:1.2}
 @media (min-width:2000px){nav#tabs button{font-size:.8vw}}
 @media (min-width:1200px) and (max-width:1999px){nav#tabs button{font-size:18px}}
 /* Celular: menos trabajo en segundo plano mientras se abre el sobre */
-@media (max-width:600px),(hover:none){.env-glow{animation:none}body.env-reveal .hero{animation-name:pageFade;animation-duration:1.8s}}
+@media (max-width:600px),(hover:none){.env-glow{animation:none}body.env-reveal .hero{animation-name:pageFade;animation-duration:1.2s}}
 .env-intro.is-open .env-glow{animation-play-state:paused}
 #ceremony .ceremony-time .ceremony-date{display:block;margin-top:6px;letter-spacing:.06em}
 @media (min-width:481px){#ceremony .ceremony-time{align-self:center;padding:6px 18px 6px 0}}
