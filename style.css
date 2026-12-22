@@ -449,3 +449,5 @@ main h2{font-size:clamp(38px,9vw,56px)!important;line-height:1.2}
 /* Celular: menos trabajo en segundo plano mientras se abre el sobre */
 @media (max-width:600px),(hover:none){.env-glow{animation:none}body.env-reveal .hero{animation-name:pageFade;animation-duration:1.8s}}
 .env-intro.is-open .env-glow{animation-play-state:paused}
+#ceremony .ceremony-time .ceremony-date{display:block;margin-top:6px;letter-spacing:.06em}
+@media (min-width:481px){#ceremony .ceremony-time{align-self:center;padding:6px 18px 6px 0}}
