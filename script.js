@@ -566,6 +566,63 @@ initLangSwitch();
 let savedLang='es';try{savedLang=localStorage.getItem('lang')||'es'}catch(e){}
 applyLang(savedLang);
 
+// Menú: fila continua que solo se mueve al arrastrarla con el dedo o el mouse. Después de la última sección sigue la primera
+(()=>{
+  const nav=document.getElementById('tabs'),items=[...nav.children],copies=[];
+  // Copias de las secciones para que nunca quede un hueco; al tocarlas actúan como la original
+  const sync=()=>copies.forEach(set=>set.forEach((c,i)=>{c.className=items[i].className;if(c.textContent!==items[i].textContent)c.textContent=items[i].textContent}));
+  const addCopy=()=>{
+    const set=items.map(b=>{const c=b.cloneNode(true);c.tabIndex=-1;c.setAttribute('aria-hidden','true');c.addEventListener('click',()=>b.click());return c});
+    copies.push(set);nav.append(...set);
+  };
+  let setW=0,used=false,touching=false,drag=null,dragged=false,idle=0;
+  // Lleva la posición a la copia central (se ve igual) para que haya recorrido hacia ambos lados
+  const wrap=x=>setW>0?((x-setW/2)%setW+setW)%setW+setW/2:x;
+  const measure=()=>{
+    if(!copies.length)addCopy();
+    const pad=items[0].offsetLeft;
+    setW=copies[0][0].offsetLeft-pad;
+    while(setW>0&&copies.length<8&&setW*(copies.length-1)<nav.clientWidth+pad)addCopy();
+    // Mientras nadie lo haya movido, la primera sección queda al inicio
+    if(!used&&setW>0)nav.scrollLeft=setW+Math.max(0,pad-parseFloat(getComputedStyle(items[0]).paddingLeft));
+  };
+  measure();
+  // El idioma, las letras o el tamaño de pantalla cambian los anchos: se vuelve a medir
+  const mo=new MutationObserver(()=>{sync();measure()});
+  items.forEach(b=>mo.observe(b,{attributes:true,attributeFilter:['class'],childList:true,characterData:true,subtree:true}));
+  window.addEventListener('resize',measure);
+  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(measure);
+  if(window.ResizeObserver){const ro=new ResizeObserver(measure);items.forEach(b=>ro.observe(b))}
+  // Se recentra solo cuando ya está quieto: hacerlo al presionar cambiaría el botón bajo el dedo y el clic se perdería
+  const settle=()=>{clearTimeout(idle);idle=setTimeout(()=>{
+    if(touching||drag||items.some(b=>b.matches(':focus-visible')))return;
+    const x=wrap(nav.scrollLeft);if(Math.abs(x-nav.scrollLeft)>1)nav.scrollLeft=x;
+  },180)};
+  nav.addEventListener('scroll',settle,{passive:true});
+  nav.addEventListener('wheel',()=>{used=true},{passive:true});
+  nav.addEventListener('keydown',()=>{used=true});
+  nav.addEventListener('touchstart',()=>{touching=used=true},{passive:true});
+  ['touchend','touchcancel'].forEach(n=>nav.addEventListener(n,()=>{touching=false;settle()},{passive:true}));
+  // Arrastre con el mouse (con el dedo ya lo hace el navegador)
+  nav.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button===0)drag={x:e.clientX,left:nav.scrollLeft,moved:false}});
+  window.addEventListener('pointermove',e=>{
+    if(!drag)return;
+    const dx=e.clientX-drag.x;
+    if(!drag.moved&&Math.abs(dx)<5)return;
+    drag.moved=used=true;if(Math.abs(dx)>18)drag.far=true;nav.classList.add('dragging');
+    nav.scrollLeft=wrap(drag.left-dx);
+  });
+  const release=()=>{
+    if(!drag)return;
+    // El clic que llega al soltar un arrastre no debe cambiar de sección.
+    // Un movimiento corto al presionar (pulso de la mano) sigue contando como clic
+    if(drag.far){dragged=true;setTimeout(()=>{dragged=false})}
+    drag=null;nav.classList.remove('dragging');settle();
+  };
+  ['pointerup','pointercancel','blur'].forEach(n=>window.addEventListener(n,release));
+  nav.addEventListener('click',e=>{if(dragged){e.preventDefault();e.stopPropagation()}},true);
+})();
+
 // Clima actual de Cuenca (Open-Meteo, sin clave), se actualiza cada 15 minutos
 (()=>{
   const card=document.querySelector('.weather-card');if(!card)return;

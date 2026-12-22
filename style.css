@@ -443,19 +443,15 @@ main h2{font-size:clamp(38px,9vw,56px)!important;line-height:1.2}
 @media (hover:hover){.activities .g-cuenca .travel-card:hover{transform:translateY(-5px);box-shadow:0 22px 40px -18px #63321b55}}
 @media (max-width:900px){.activities .g-cuenca .travel-card{width:calc((100% - 26px)/2)}}
 @media (max-width:600px){.activities .travel-grid.g-cuenca{gap:24px}.activities .g-cuenca .travel-card{width:100%;max-width:420px}}
-/* Menú fijo: en computadora las 10 secciones se ven completas en dos filas; en pantallas angostas queda en una fila que se desliza con el dedo */
-@media (min-width:1100px){
-  nav#tabs{display:grid;grid-template-columns:repeat(5,auto);justify-content:center;overflow:visible;padding:10px 0}
-  nav#tabs button{font-size:clamp(13px,1.2vw,max(18px,.8vw));letter-spacing:.14em;padding:18px 1.4vw;white-space:nowrap}
-  nav#tabs button:nth-child(5n):after{display:none}
-  nav#tabs button.active:before{bottom:8px}
-}
+/* La letra del menú crece con la pantalla */
+@media (min-width:2000px){nav#tabs button{font-size:.8vw}}
+@media (min-width:1200px) and (max-width:1999px){nav#tabs button{font-size:18px}}
 /* Celular: menos trabajo en segundo plano mientras se abre el sobre */
 @media (max-width:600px),(hover:none){.env-glow{animation:none}body.env-reveal .hero{animation-name:pageFade;animation-duration:1.2s}}
 .env-intro.is-open .env-glow{animation-play-state:paused}
 #ceremony .ceremony-time .ceremony-date{display:block;letter-spacing:.06em}
 @media (min-width:481px){#ceremony .ceremony-time{align-self:auto;display:flex;align-items:center;min-height:64px;padding:0 18px 0 0}}
 #llegar h2{margin-bottom:4px}#llegar .llegar-intro{font:400 15px/1.5 'Baskervville',serif;color:#9f7159;text-align:center;margin:0 0 29px}@media (max-width:600px){#llegar .llegar-intro{font-size:16px}}
-nav#tabs{user-select:none;-webkit-user-select:none}
+@media (hover:hover){nav#tabs{cursor:grab}nav#tabs.dragging,nav#tabs.dragging button{cursor:grabbing}}nav#tabs{user-select:none;-webkit-user-select:none}
 #restaurantes h2{margin-bottom:4px}#restaurantes .llegar-intro{font:400 15px/1.5 'Baskervville',serif;color:#9f7159;text-align:center;margin:0 0 29px}@media (max-width:600px){#restaurantes .llegar-intro{font-size:16px}}
 #hospedaje h2{margin-bottom:4px}#hospedaje .llegar-intro{font:400 15px/1.5 'Baskervville',serif;color:#9f7159;text-align:center;margin:0 0 29px}@media (max-width:600px){#hospedaje .llegar-intro{font-size:16px}}
