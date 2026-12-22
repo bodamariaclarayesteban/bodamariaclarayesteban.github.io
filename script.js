@@ -121,7 +121,7 @@ if(envIntro){
   window.addEventListener('resize',()=>{if(envIntro.isConnected&&!envIntro.classList.contains('is-open'))sizeFlap()});
 
   // Tiempos (ms desde el toque). La página empieza a aparecer mientras la tarjeta termina de salir del sobre
-  const T={flapA:100,flapD:700,letA:600,letD:850,envA:680,envD:750,reveal:1450,fadeD:500,end:1950};
+  const T={flapA:150,flapD:1080,letA:930,letD:1300,envA:1050,envD:1150,reveal:2250,fadeD:700,end:2950};
   let t0=0,clock=0,travel=51.48235,k=1.7,revealed=false,finished=false,raf=0,cam={x:0,y:0,s:1};
   const reveal=()=>{
     if(revealed)return;revealed=true;
@@ -145,7 +145,7 @@ if(envIntro){
   };
   const frame=t=>{
     // Sello: se hunde, se parte y los trozos caen
-    const press=Math.sin(prog(t,0,140)*Math.PI),fall=prog(t,90,520),split=easeOut(prog(t,60,240)),so=1-prog(t,330,240);
+    const press=Math.sin(prog(t,0,210)*Math.PI),fall=prog(t,140,790),split=easeOut(prog(t,90,360)),so=1-prog(t,500,360);
     seal.style.transform='translate(-50%,-50%) scale('+(1-.07*press)+')';
     [[sealL,-1],[sealR,1]].forEach(([el,d])=>{
       el.style.transform='translate3d('+(d*(9*split+22*fall))+'%,'+(75*fall*fall)+'%,0) rotate('+(d*(7*split+26*fall))+'deg)';

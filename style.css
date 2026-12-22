@@ -380,7 +380,7 @@ body.env-showing .lang-switch{position:fixed;z-index:2100}
 .env-intro.is-open .env,.env-intro.is-open .env-stage{animation:none;cursor:default}
 /* 1. El sello se desprende */
 .env-intro.is-open .env-seal{animation:none}
-.env-intro.is-open .env-hint,.env-intro.is-open .env-eyebrow,.env-intro.is-open .env-orn,.env-intro.is-open .env-names,.env-intro.is-open .env-date{opacity:0;animation:none;transition:opacity .25s ease}
+.env-intro.is-open .env-hint,.env-intro.is-open .env-eyebrow,.env-intro.is-open .env-orn,.env-intro.is-open .env-names,.env-intro.is-open .env-date{opacity:0;animation:none;transition:opacity .38s ease}
 /* 2. La solapa se abre despacio */
 /* 3. La tarjeta sale del sobre */
 /* 4. Fundido hacia la página */
