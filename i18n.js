@@ -12,6 +12,7 @@ const I18N_EN={
   'Ceremónia y recepción':'Ceremony & Reception',
   'Actividades':'Activities',
   'Cómo llegar':'Getting there',
+  'El lugar de la ceremonia y recepción está a 20 minutos de la ciudad.':'The ceremony and reception venue is 20 minutes from the city.',
   'Hospedaje':'Accommodation',
   'Qué hacer':'Things to do',
   'Restaurantes':'Restaurants',

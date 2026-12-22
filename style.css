@@ -451,3 +451,4 @@ main h2{font-size:clamp(38px,9vw,56px)!important;line-height:1.2}
 .env-intro.is-open .env-glow{animation-play-state:paused}
 #ceremony .ceremony-time .ceremony-date{display:block;margin-top:6px;letter-spacing:.06em}
 @media (min-width:481px){#ceremony .ceremony-time{align-self:center;padding:6px 18px 6px 0}}
+#llegar h2{margin-bottom:4px}#llegar .llegar-intro{font:400 15px/1.5 'Baskervville',serif;color:#9f7159;text-align:center;margin:0 0 29px}@media (max-width:600px){#llegar .llegar-intro{font-size:16px}}
