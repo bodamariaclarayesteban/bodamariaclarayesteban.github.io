@@ -454,3 +454,4 @@ main h2{font-size:clamp(38px,9vw,56px)!important;line-height:1.2}
 #llegar h2{margin-bottom:4px}#llegar .llegar-intro{font:400 15px/1.5 'Baskervville',serif;color:#9f7159;text-align:center;margin:0 0 29px}@media (max-width:600px){#llegar .llegar-intro{font-size:16px}}
 @media (hover:hover){nav#tabs{cursor:grab}nav#tabs.dragging,nav#tabs.dragging button{cursor:grabbing}}nav#tabs{user-select:none;-webkit-user-select:none}
 #restaurantes h2{margin-bottom:4px}#restaurantes .llegar-intro{font:400 15px/1.5 'Baskervville',serif;color:#9f7159;text-align:center;margin:0 0 29px}@media (max-width:600px){#restaurantes .llegar-intro{font-size:16px}}
+#hospedaje h2{margin-bottom:4px}#hospedaje .llegar-intro{font:400 15px/1.5 'Baskervville',serif;color:#9f7159;text-align:center;margin:0 0 29px}@media (max-width:600px){#hospedaje .llegar-intro{font-size:16px}}

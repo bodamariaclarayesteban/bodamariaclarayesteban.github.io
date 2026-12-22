@@ -14,6 +14,7 @@ const I18N_EN={
   'Cómo llegar':'Getting there',
   'El lugar de la ceremonia y recepción está a 20 minutos de la ciudad.':'The ceremony and reception venue is 20 minutes from the city.',
   'Hospedaje':'Accommodation',
+  'Encuentra las mejores opciones donde hospedarte en Cuenca.':'Find the best places to stay in Cuenca.',
   'Qué hacer':'Things to do',
   'Restaurantes':'Restaurants',
   'Hemos preparado una lista de los mejores restaurantes para que puedas disfrutar una excelente experiencia gastronómica en nuestra ciudad.':'We have put together a list of the best restaurants so you can enjoy an excellent dining experience in our city.',
