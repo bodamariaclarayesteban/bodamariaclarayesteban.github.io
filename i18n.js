@@ -16,6 +16,7 @@ const I18N_EN={
   'Hospedaje':'Accommodation',
   'Qué hacer':'Things to do',
   'Restaurantes':'Restaurants',
+  'Hemos preparado una lista de los mejores restaurantes para que puedas disfrutar una excelente experiencia gastronómica en nuestra ciudad.':'We have put together a list of the best restaurants so you can enjoy an excellent dining experience in our city.',
   'Qué hacer en Cuenca':'Things to do in Cuenca',
   'Ver Sitio':'Visit website',
   'Historia de Amor':'Love Story',
