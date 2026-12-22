@@ -32,7 +32,7 @@ if(envIntro){
         letter=$('.env-card'),body=$('.env-open-body'),pocket=$('.env-open-pocket'),seal=$('.env-seal'),
         sealL=$('.seal-half.l'),sealR=$('.seal-half.r');
   const clamp=v=>v<0?0:v>1?1:v,prog=(t,a,d)=>clamp((t-a)/d);
-  const easeIO=x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2,easeOut=x=>1-Math.pow(1-x,3),easeSine=x=>.5-.5*Math.cos(Math.PI*x),easeSoft=x=>x*x*x*(x*(6*x-15)+10);
+  const easeIO=x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2,easeOut=x=>1-Math.pow(1-x,3),easeSine=x=>.5-.5*Math.cos(Math.PI*x);
 
   // ---- Solapa de papel ----
   // Medidas en píxeles del arte (ancho 1152): la bisagra está en y=530 y la solapa mide 517 de largo
@@ -69,7 +69,7 @@ if(envIntro){
     const g=canvas.getContext('2d'),W=unit,px=W/AW,L=LEN*px;
     g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,canvas.width,canvas.height);g.setTransform(dpr,0,0,dpr,0,0);
     const cx=W*.75,hy=W*.72,vy=hy+W*.22,cam=W*2.6;
-    const N=lite?48:130,ds=L/N,bend=.75*Math.sin(a),strips=[];
+    const N=lite?48:72,ds=L/N,bend=.75*Math.sin(a),strips=[];
     let y=0,z=0;
     const project=(py,pz)=>{const k=cam/(cam-pz);return{k,y:vy+(hy+py-vy)*k}};
     for(let i=0;i<N;i++){
@@ -103,7 +103,9 @@ if(envIntro){
     }
     // Con el sobre cerrado se recorta el borde superior del cuerpo para que no se vea el forro por el canto
     const edge=a<.05?'inset(39.2% -20% -20% -20%)':'';
-    body.style.clipPath=a<.05?'inset(39.2% 0 0 0)':'';pocket.style.clipPath=edge;
+    // Abierta del todo se usa la imagen del sobre abierto, que ya trae la solapa, y el lienzo se retira
+    const opened=a>=Math.PI;canvas.style.visibility=opened?'hidden':'';
+    body.style.clipPath=opened?'none':a<.05?'inset(39.2% 0 0 0)':'';pocket.style.clipPath=edge;
     // Pasada la vertical queda detrás de la tarjeta y del bolsillo
     canvas.style.zIndex=a>Math.PI*.56?1:4;
   };
@@ -119,19 +121,18 @@ if(envIntro){
   window.addEventListener('resize',()=>{if(envIntro.isConnected&&!envIntro.classList.contains('is-open'))sizeFlap()});
 
   // Tiempos (ms desde el toque). La página empieza a aparecer mientras la tarjeta termina de salir del sobre
-  const T={flapA:450,flapD:1500,letA:1550,letD:1400,envA:1850,envD:1100,reveal:2500,fadeD:1100,end:3700};
+  const T={flapA:100,flapD:700,letA:600,letD:850,envA:680,envD:750,reveal:1450,fadeD:500,end:1950};
   let t0=0,clock=0,travel=51.48235,k=1.7,revealed=false,finished=false,raf=0,cam={x:0,y:0,s:1};
   const reveal=()=>{
     if(revealed)return;revealed=true;
     unlockScroll();window.scrollTo(0,0);
-    document.body.classList.add('env-reveal');document.body.classList.remove('env-showing');
+    document.body.classList.remove('env-showing');
     if(Math.abs(music.currentTime-MUSIC_START)>.05)try{music.currentTime=MUSIC_START}catch(e){}
     music.play().catch(musicFallback);
   };
   const finish=()=>{
     if(finished)return;finished=true;cancelAnimationFrame(raf);reveal();
     envIntro.classList.add('is-gone');envIntro.remove();
-    setTimeout(()=>document.body.classList.remove('env-reveal'),3000);
   };
   // Encuadre: para que la tarjeta salga entera por la boca del sobre, ella sube (up) y el sobre baja (dip);
   // la escena se reduce lo necesario para que las dos cosas quepan en pantalla y se centren
@@ -144,14 +145,14 @@ if(envIntro){
   };
   const frame=t=>{
     // Sello: se hunde, se parte y los trozos caen
-    const press=Math.sin(prog(t,0,260)*Math.PI),fall=prog(t,220,900),split=easeOut(prog(t,160,420)),so=1-prog(t,620,450);
+    const press=Math.sin(prog(t,0,140)*Math.PI),fall=prog(t,90,520),split=easeOut(prog(t,60,240)),so=1-prog(t,330,240);
     seal.style.transform='translate(-50%,-50%) scale('+(1-.07*press)+')';
     [[sealL,-1],[sealR,1]].forEach(([el,d])=>{
       el.style.transform='translate3d('+(d*(9*split+22*fall))+'%,'+(75*fall*fall)+'%,0) rotate('+(d*(7*split+26*fall))+'deg)';
       el.style.opacity=so;
     });
     // La tarjeta sube por la boca del sobre mientras el sobre baja
-    const rise=easeSoft(prog(t,T.letA,T.letD)),pd=easeSoft(prog(t,T.envA,T.envD));
+    const rise=easeSine(prog(t,T.letA,T.letD)),pd=easeSine(prog(t,T.envA,T.envD));
     // Encuadre: el sobre se centra mientras se abre
     const pc=easeIO(prog(t,T.flapA,T.flapD));
     envEl.style.transform='translate3d('+(cam.x*pc)+'px,'+(cam.y*pc+cam.shift*pd)+'px,0) scale('+(1+(cam.s-1)*pc)+')';
@@ -159,22 +160,22 @@ if(envIntro){
     const flap=Math.PI*easeSine(prog(t,T.flapA,T.flapD));
     // Ya abierta no se vuelve a dibujar, para no quitarle fluidez a la tarjeta
     if(flap!==angle){
-      // En celular se dibuja más ligera mientras gira y en alta calidad al quedar abierta
+      // En celular se dibuja más ligera mientras gira; al quedar abierta la reemplaza la imagen
       if(lite&&dpr>1.25&&flap>0&&flap<Math.PI)sizeFlap(1.25);
       drawFlap(flap);
-      if(lite&&flap>=Math.PI)sizeFlap();
     }
     const dip='translate3d(0,'+cam.dip*pd+'px,0)';
     [body,pocket,canvas].forEach(el=>{el.style.transform=dip});
     letter.style.transform='translate3d(0,calc('+(travel*(1-rise))+'% + '+-cam.up*rise+'px),0) scale('+1/k+')';
-    // Fundido hacia la página
-    if(t>=T.reveal)reveal();
-    const pfd=prog(t,T.reveal,T.fadeD);
-    envIntro.style.opacity=1-easeIO(pfd);
-    stage.style.transform='scale('+(1+.05*easeOut(pfd))+')';
-    if(t>=T.reveal+T.fadeD+100)return finish();
+    // Fundido hacia la página: la página ya está dibujada debajo y solo se desvanece el sobre.
+    // Lo hace el navegador por su cuenta (animate), así no se traba aunque la página esté ocupada
+    if(t>=T.reveal&&!revealed){
+      reveal();
+      if(envIntro.animate)envIntro.animate([{opacity:1},{opacity:0}],{duration:T.fadeD,easing:'ease-in-out',fill:'forwards'}).onfinish=finish;
+      else finish();
+    }
     // Si el teléfono se traba un instante, la animación sigue donde iba en lugar de dar un salto
-    raf=requestAnimationFrame(now=>{clock+=Math.min(Math.max(now-t0,0),50);t0=now;frame(clock)});
+    raf=requestAnimationFrame(now=>{clock+=Math.min(Math.max(now-t0,0),100);t0=now;frame(clock)});
   };
   // Las imágenes se descargan y decodifican antes de abrir; la canción se descarga después para no competir con ellas
   const imgs=[...envIntro.querySelectorAll('img')];
@@ -185,7 +186,7 @@ if(envIntro){
     // iPhone solo deja sonar audio que se inició en un toque: se inicia y se pausa al instante (sin sonido)
     // para desbloquearlo, y suena de verdad cuando aparece la página
     music.play().catch(()=>{});music.pause();
-    if(ready)startOpening();else Promise.race([assets,new Promise(r=>setTimeout(r,4000))]).then(startOpening);
+    if(ready)startOpening();else Promise.race([assets,new Promise(r=>setTimeout(r,1500))]).then(startOpening);
   };
   const startOpening=()=>{
     if(envIntro.classList.contains('is-open'))return;
@@ -198,8 +199,8 @@ if(envIntro){
     sizeFlap();buildFaces();measure();
     t0=performance.now();frame(0);
     // Respaldo: si el navegador deja de dibujar (pestaña oculta, ahorro de energía) igual se muestra la página
-    setTimeout(reveal,T.reveal+3500);
-    setTimeout(finish,T.end+4500);
+    setTimeout(reveal,T.reveal+2000);
+    setTimeout(finish,T.end+2500);
   };
   // En pantallas táctiles se abre al levantar el dedo (touchend) y no se espera al "click": algunos teléfonos
   // no generan el click después de haber deslizado el dedo por la pantalla, y el sobre no se abría

@@ -310,6 +310,8 @@ nav#tabs button{font-size:18px}
 
 /* ===== Sobre de bienvenida ===== */
 body.env-showing{overflow:hidden}
+/* Reserva el espacio de la barra de desplazamiento: al entrar a la página no hay que recalcular todo */
+html:has(body.env-showing){scrollbar-gutter:stable}
 body.env-showing .music-btn{opacity:0;pointer-events:none}
 .music-btn{transition:opacity .8s ease}
 body.env-showing .lang-switch{position:fixed;z-index:2100}
@@ -319,7 +321,7 @@ body.env-showing .lang-switch{position:fixed;z-index:2100}
 .env-intro.is-gone{opacity:0;visibility:hidden;pointer-events:none}
 .env-glow{position:absolute;width:140vmax;height:140vmax;left:50%;top:50%;transform:translate(-50%,-50%);background:radial-gradient(circle,#fff8e780 0%,transparent 45%);animation:envGlow 6s ease-in-out infinite alternate;pointer-events:none}
 @keyframes envGlow{to{transform:translate(-50%,-50%) scale(1.15);opacity:.6}}
-.env-stage{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;animation:envIn 1.2s cubic-bezier(.2,.7,.2,1) both}
+.env-stage{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;animation:envIn .7s cubic-bezier(.2,.7,.2,1) both}
 @keyframes envIn{from{opacity:0;transform:translateY(24px)}}
 .env-eyebrow{margin:0 0 10px;font:400 12px/1.4 'Baskervville',Arial,sans-serif;letter-spacing:.32em;color:#9f7159;padding-left:.32em}
 .env-orn{display:flex;align-items:center;gap:12px;margin:0 0 clamp(26px,6vh,46px);color:#b8925a}
@@ -378,16 +380,11 @@ body.env-showing .lang-switch{position:fixed;z-index:2100}
 .env-intro.is-open .env,.env-intro.is-open .env-stage{animation:none;cursor:default}
 /* 1. El sello se desprende */
 .env-intro.is-open .env-seal{animation:none}
-.env-intro.is-open .env-hint,.env-intro.is-open .env-eyebrow,.env-intro.is-open .env-orn,.env-intro.is-open .env-names,.env-intro.is-open .env-date{opacity:0;animation:none;transition:opacity .6s ease}
+.env-intro.is-open .env-hint,.env-intro.is-open .env-eyebrow,.env-intro.is-open .env-orn,.env-intro.is-open .env-names,.env-intro.is-open .env-date{opacity:0;animation:none;transition:opacity .25s ease}
 /* 2. La solapa se abre despacio */
 /* 3. La tarjeta sale del sobre */
 /* 4. Fundido hacia la página */
 .env-intro.is-gone .env-petals{opacity:0;transition:opacity 1.6s ease}
-body.env-showing .hero,body.env-showing #tabs,body.env-showing main{opacity:0}
-body.env-reveal .hero{animation:pageIn 1.4s cubic-bezier(.25,.1,.25,1) both}
-body.env-reveal #tabs,body.env-reveal main{animation:pageFade 1.2s ease .2s both}
-@keyframes pageIn{from{opacity:0;transform:scale(1.025)}to{opacity:1;transform:none}}
-@keyframes pageFade{from{opacity:0}to{opacity:1}}
 @media (max-height:600px){.env-intro{--w:min(70vw,330px,48vh)}.env-orn{margin-bottom:18px}.env-names{margin-top:20px}.env-hint{margin-top:14px}}
 @media (max-height:500px){.env-intro{--w:min(58vh,260px,44vh);padding-top:12px;padding-bottom:12px}.env-orn{display:none}.env-eyebrow{margin-bottom:14px}.env-names{margin-top:14px;font-size:26px}.env-hint{margin-top:10px}}
 
@@ -447,8 +444,11 @@ main h2{font-size:clamp(38px,9vw,56px)!important;line-height:1.2}
 @media (min-width:2000px){nav#tabs button{font-size:.8vw}}
 @media (min-width:1200px) and (max-width:1999px){nav#tabs button{font-size:18px}}
 /* Celular: menos trabajo en segundo plano mientras se abre el sobre */
-@media (max-width:600px),(hover:none){.env-glow{animation:none}body.env-reveal .hero{animation-name:pageFade;animation-duration:1.2s}}
-.env-intro.is-open .env-glow{animation-play-state:paused}
+@media (max-width:600px),(hover:none){.env-glow{animation:none}}
+.env-intro.is-open .env-glow,.env-intro.is-open .env-petal{animation-play-state:paused}
+/* Cada pieza en su propia capa: la tarjeta gráfica las mueve sin volver a dibujarlas */
+.env-intro.is-open :is(.env,.env-card,.env-open-body,.env-open-pocket,.env-flap-canvas){will-change:transform}
+.env-intro.is-open{will-change:opacity}
 #ceremony .ceremony-time .ceremony-date{display:block;letter-spacing:.06em}
 @media (min-width:481px){#ceremony .ceremony-time{align-self:auto;display:flex;align-items:center;min-height:64px;padding:0 18px 0 0}}
 #llegar h2{margin-bottom:4px}#llegar .llegar-intro{font:400 15px/1.5 'Baskervville',serif;color:#9f7159;text-align:center;margin:0 0 29px}@media (max-width:600px){#llegar .llegar-intro{font-size:16px}}
