@@ -20,7 +20,7 @@ if(envIntro){
   const $=sel=>envIntro.querySelector(sel);
   const envBtn=$('#envBtn'),flap=$('.env-flap'),face=$('.env-flap-face'),shade=$('.env-flap-shade'),shadow=$('.env-shadow'),
         pocket=$('.env-pocket'),liner=$('.env-liner'),seal=$('.env-seal'),card=$('.env-paper'),box=$('.card-in'),frameSvg=$('.card-frame'),
-        scratch=$('.scratch'),coat=$('.scratch canvas'),dust=$('.card-dust'),enter=$('.card-enter');
+        scratch=$('.scratch'),coat=$('.scratch-foil'),lip=$('.scratch-lip'),dust=$('.card-dust'),enter=$('.card-enter');
   lockScroll();
   const clamp=v=>v<0?0:v>1?1:v,prog=(t,a,d)=>clamp((t-a)/d),easeSine=x=>.5-.5*Math.cos(Math.PI*x);
   const dpr=Math.max(1,Math.min(window.devicePixelRatio||1,2)); // nunca menos de 1: con el zoom alejado se vería borroso
@@ -88,48 +88,105 @@ if(envIntro){
   const drawCoat=()=>{
     if(touched)return;
     sw=scratch.clientWidth;shh=scratch.clientHeight;if(!sw)return;
-    const g=canvasCtx(coat,sw,shh,dpr),w=coat.width,h=coat.height;coat.style.width=coat.style.height=''; // la medida la da el CSS
-    // Escarcha champán: grano al azar con destellos claros
-    const im=g.createImageData(w,h),p=im.data;
-    for(let i=0;i<p.length;i+=4){
-      const n=Math.random(),v=n>.985?48:n<.06?-34:(Math.random()-.5)*30;
-      p[i]=212+v;p[i+1]=192+v;p[i+2]=156+v;p[i+3]=255;
+    // Debajo de la lámina va una copia oscura que se raspa un poco menos: asoma por el borde como su grosor y su sombra
+    const u=canvasCtx(lip,sw,shh,dpr);u.fillStyle='rgba(52,34,12,.62)';u.fillRect(0,0,sw,shh);
+    const g=canvasCtx(coat,sw,shh,dpr);
+    [coat,lip].forEach(c=>{c.style.width=c.style.height=''}); // la medida la da el CSS
+    // Lámina metálica champán: bandas de luz, trama fina de seguridad y grano
+    const l=g.createLinearGradient(0,shh*.1,sw,shh*.9);
+    [[0,'#b89a63'],[.16,'#dcc593'],[.3,'#f0dfb8'],[.42,'#cfb27a'],[.58,'#c2a269'],[.7,'#ecd9ae'],[.84,'#cdb07a'],[1,'#a98a55']].forEach(([p,c])=>l.addColorStop(p,c));
+    g.fillStyle=l;g.fillRect(0,0,sw,shh);
+    g.lineWidth=.5;
+    for(let k=0;k<2;k++){
+      g.strokeStyle=k?'rgba(255,248,225,.28)':'rgba(110,78,34,.2)';g.beginPath();
+      for(let y=-12;y<shh+12;y+=5)for(let x=0;x<=sw;x+=4){const yy=y+k*1.1+Math.sin(x/sw*Math.PI*6+(y%10?Math.PI:0))*4;x?g.lineTo(x,yy):g.moveTo(x,yy)}
+      g.stroke();
     }
-    g.putImageData(im,0,0);
-    const l=g.createLinearGradient(0,0,sw,shh);l.addColorStop(0,'rgba(255,250,235,.35)');l.addColorStop(.5,'rgba(255,250,235,0)');l.addColorStop(1,'rgba(120,90,50,.2)');g.fillStyle=l;g.fillRect(0,0,sw,shh);
-    g.fillStyle='#63321b';g.textAlign='center';g.textBaseline='middle';
+    const n=document.createElement('canvas');n.width=coat.width;n.height=coat.height;
+    const m=n.getContext('2d'),im=m.createImageData(n.width,n.height),p=im.data;
+    for(let i=0;i<p.length;i+=4){const r=Math.random(),w=r>.5;p[i]=w?255:70;p[i+1]=w?246:48;p[i+2]=w?220:18;p[i+3]=r>.99?150:Math.random()*38}
+    m.putImageData(im,0,0);g.drawImage(n,0,0,sw,shh);
+    // Canto: luz arriba y sombra abajo, como una pieza con relieve
+    const e=g.createLinearGradient(0,0,0,shh);e.addColorStop(0,'rgba(255,250,232,.85)');e.addColorStop(.45,'rgba(255,250,232,0)');e.addColorStop(.55,'rgba(96,66,26,0)');e.addColorStop(1,'rgba(96,66,26,.5)');
+    g.strokeStyle=e;g.lineWidth=4;g.beginPath();g.ellipse(sw/2,shh/2,sw/2,shh/2,0,0,Math.PI*2);g.stroke();
+    g.textAlign='center';g.textBaseline='middle';
     const lines=t('RASPA PARA DESCUBRIR').split(/ (?=PARA|TO )/),fs=Math.max(11,sw*.052);
     g.font=fs+"px 'Baskervville',serif";if('letterSpacing' in g)g.letterSpacing=fs*.24+'px';
-    lines.forEach((s,i)=>g.fillText(s,sw/2+fs*.12,shh/2+(i-(lines.length-1)/2)*fs*1.7));
+    [['rgba(255,250,232,.8)',.8],['#5a2d16',0]].forEach(([c,d])=>{g.fillStyle=c;lines.forEach((s,i)=>g.fillText(s,sw/2+fs*.12,shh/2+d+(i-(lines.length-1)/2)*fs*1.7))});
     total=0;for(let y=0;y<GRID;y++)for(let x=0;x<GRID;x++)if(inside(x,y))total++;
   };
   const inside=(x,y)=>{const a=(x+.5)/GRID*2-1,b=(y+.5)/GRID*2-1;return a*a+b*b<=1};
-  const rub=(x,y)=>{
-    if(uncovered)return;touched=true;
-    const g=coat.getContext('2d'),r=sw*.105,p=last||{x,y};
-    g.globalCompositeOperation='destination-out';g.lineCap=g.lineJoin='round';g.lineWidth=r*2;g.strokeStyle='#000';
-    g.beginPath();g.moveTo(p.x,p.y);g.lineTo(x+.01,y);g.stroke();
-    // Se cuenta lo descubierto en una cuadrícula, sin leer píxeles (en el celular es lento)
-    const n=Math.max(1,Math.ceil(Math.hypot(x-p.x,y-p.y)/(r*.5)));
-    for(let i=0;i<=n;i++){
-      const cx=p.x+(x-p.x)*i/n,cy=p.y+(y-p.y)*i/n;
-      for(let b=0;b<GRID;b++)for(let a=0;a<GRID;a++)if(inside(a,b)&&Math.hypot((a+.5)/GRID*sw-cx,(b+.5)/GRID*shh-cy)<r)cells.add(b*GRID+a);
+  // La yema del dedo son muchos puntos de contacto: los del centro casi siempre raspan y los del borde
+  // solo a ratos. Así quedan vetas en la dirección del trazo, orillas rotas y restos para la segunda pasada
+  const tips=Array.from({length:104},(_,i)=>{const d=Math.sqrt((i+.5)/104)*1.1,a=i*2.39996;return{x:Math.cos(a)*d,y:Math.sin(a)*d,d,w:d<.6?.12+Math.random()*.1:.03+Math.random()*.075,on:Math.random()<.6,left:Math.random()*9}});
+  const scrape=(x0,y0,x1,y1,r)=>{
+    const g=coat.getContext('2d'),u=lip.getContext('2d');
+    g.globalCompositeOperation=u.globalCompositeOperation='destination-out';
+    g.lineCap=u.lineCap='round';g.strokeStyle=u.strokeStyle='#000';
+    const len=Math.hypot(x1-x0,y1-y0);
+    for(const q of tips){
+      if((q.left-=len)<=0){q.on=Math.random()>(q.d<.6?.08:q.d<.85?.38:.72);q.left=r*(.12+Math.random()*(q.on?1.5:.9))}
+      if(!q.on)continue;
+      const a=x0+q.x*r,b=y0+q.y*r,c=x1+q.x*r+.01,d=y1+q.y*r,w=q.w*r*2;
+      g.lineWidth=w;g.beginPath();g.moveTo(a,b);g.lineTo(c,d);g.stroke();
+      // Corrida hacia abajo y a la derecha: la lámina proyecta su sombra sobre la foto
+      u.lineWidth=Math.max(.6,w-1.1);u.beginPath();u.moveTo(a+.9,b+1.3);u.lineTo(c+.9,d+1.3);u.stroke();
     }
+  };
+  // Virutas: se quedan a los lados del trazo y la siguiente pasada las barre
+  const crumbs=(x0,y0,x1,y1,r)=>{
+    const g=coat.getContext('2d'),len=Math.hypot(x1-x0,y1-y0);if(len<.5)return;
+    const nx=-(y1-y0)/len,ny=(x1-x0)/len;
+    g.globalCompositeOperation='source-over';
+    for(let i=len*.3+Math.random();i>1;i--){
+      const f=Math.random(),e=(Math.random()<.5?-1:1)*r*(.86+Math.random()*Math.random()*.6),s=.5+Math.random()*Math.random()*1.9;
+      g.save();g.translate(x0+(x1-x0)*f+nx*e,y0+(y1-y0)*f+ny*e+Math.random()*2);g.rotate(Math.random()*6.3);
+      const chip=()=>{g.beginPath();g.moveTo(-s,-s*.4);g.lineTo(s*.3,-s*.7);g.lineTo(s,s*.2);g.lineTo(-s*.2,s*.6);g.closePath();g.fill()};
+      g.fillStyle='rgba(40,25,8,.4)';g.translate(.5,.7);chip();g.translate(-.5,-.7);
+      g.fillStyle=['#e9d5a6','#c9ab72','#a88752','#f4e7c6'][Math.floor(Math.random()*4)];chip();g.restore();
+    }
+  };
+  const rub=(x,y)=>{
+    if(uncovered)return;
+    if(!touched){touched=true;scratch.classList.add('is-touched')}
+    const p=last||{x,y},dist=Math.hypot(x-p.x,y-p.y);
+    if(last&&dist<1.5)return;
+    // Rápido se raspa más angosto; despacio, con toda la yema
+    const r=sw*.105*(1-.2*Math.min(1,dist/(sw*.18))),n=Math.max(1,Math.ceil(dist/(r*.45)));
+    for(let i=0;i<n;i++){
+      const ax=p.x+(x-p.x)*i/n,ay=p.y+(y-p.y)*i/n,bx=p.x+(x-p.x)*(i+1)/n,by=p.y+(y-p.y)*(i+1)/n;
+      scrape(ax,ay,bx,by,r);
+      // Se cuenta lo descubierto en una cuadrícula, sin leer píxeles (en el celular es lento)
+      for(let b=0;b<GRID;b++)for(let a=0;a<GRID;a++)if(inside(a,b)&&Math.hypot((a+.5)/GRID*sw-bx,(b+.5)/GRID*shh-by)<r*.85)cells.add(b*GRID+a);
+    }
+    crumbs(p.x,p.y,x,y,r);
     last={x,y};
-    const o=scratch.getBoundingClientRect();if(Math.random()<.5)mote(o.left+x,o.top+y,(Math.random()-.5)*16,6+Math.random()*12,.5+Math.random()*.4);
-    if(cells.size/total>.55)uncover();
+    if(cells.size/total>.58)uncover();
+  };
+  // Lo que falta se desprende en pedazos, de lo más cercano al último trazo hacia afuera
+  const flake=()=>{
+    const from=last||{x:sw/2,y:shh/2},rest=[];
+    for(let b=0;b<GRID;b++)for(let a=0;a<GRID;a++)if(!cells.has(b*GRID+a)){const x=(a+.5)/GRID*sw,y=(b+.5)/GRID*shh;rest.push({x,y,k:Math.hypot(x-from.x,y-from.y)+Math.random()*sw*.25})}
+    rest.sort((m,n)=>m.k-n.k);
+    const t1=performance.now(),count=rest.length;let done=0;
+    const step=now=>{
+      const upto=Math.ceil(count*clamp((now-t1)/620));
+      for(;done<upto;done++){const c=rest[done];scrape(c.x,c.y,c.x+(Math.random()-.5)*sw*.08,c.y+(Math.random()-.5)*sw*.05,sw*.05)}
+      if(done<count)requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
   };
   const at=e=>{const o=coat.getBoundingClientRect();return[(e.clientX-o.left)*sw/o.width,(e.clientY-o.top)*shh/o.height]};
   let rubbing=false,strokes=0;
   coat.addEventListener('pointerdown',e=>{rubbing=true;last=null;try{coat.setPointerCapture(e.pointerId)}catch(x){}rub(...at(e))});
-  coat.addEventListener('pointermove',e=>{if(rubbing)rub(...at(e))});
+  coat.addEventListener('pointermove',e=>{if(!rubbing)return;const all=e.getCoalescedEvents?e.getCoalescedEvents():[];(all.length?all:[e]).forEach(q=>rub(...at(q)))});
   // Quien solo da toques en lugar de raspar también llega a ver la foto
   const lift=()=>{if(!rubbing)return;rubbing=false;last=null;if(++strokes>=5)uncover()};
   ['pointerup','pointercancel'].forEach(n=>coat.addEventListener(n,lift));
   // Teclado y lectores de pantalla (el click del ratón o del dedo llega con detail > 0)
   scratch.addEventListener('click',e=>{if(e.detail===0)uncover()});
   const uncover=()=>{
-    if(uncovered)return;uncovered=touched=true;
+    if(uncovered)return;uncovered=touched=true;flake();
     scratch.classList.add('is-done');scratch.setAttribute('aria-label',t('María Clara y Esteban'));card.classList.add('is-on');
     // Motas finas que se despegan del borde del óvalo y se apagan cerca de él, sin llegar a los textos
     const o=scratch.getBoundingClientRect(),rx=o.width/2,ry=o.height/2;

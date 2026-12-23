@@ -363,11 +363,15 @@ body.env-showing .lang-switch{position:fixed}
 .scratch:before,.scratch:after{content:'';position:absolute;top:0;right:0;bottom:0;left:0;border-radius:50%;opacity:0;pointer-events:none}
 .scratch:before{z-index:1;background:linear-gradient(110deg,transparent 42%,#fff6e0a6 50%,transparent 58%) 130% 0/300% 100% no-repeat}
 .scratch:after{top:-6px;right:-6px;bottom:-6px;left:-6px;box-shadow:0 0 0 1px #c9a45f,0 0 16px 2px #d9bd8599}
-.scratch.is-done:before{animation:photoSheen 1.7s ease-in-out .35s both}
+/* Antes de tocarla, la lámina brilla cada pocos segundos para invitar a rasparla */
+.env-paper.is-shown .scratch:not(.is-touched):not(.is-done):before{animation:foilSheen 4.2s ease-in-out 1s infinite}
+@keyframes foilSheen{0%{opacity:0;background-position:130% 0}10%{opacity:.9}32%{opacity:.9}42%,100%{opacity:0;background-position:-30% 0}}
+.scratch.is-done:before{animation:photoSheen 1.7s ease-in-out .7s both}
 .scratch.is-done:after{animation:photoHalo 1.8s cubic-bezier(.2,.6,.3,1) .1s both}
 @keyframes photoSheen{0%{opacity:0;background-position:130% 0}20%,80%{opacity:1}100%{opacity:0;background-position:-30% 0}}
 @keyframes photoHalo{0%{opacity:0;transform:scale(1)}25%{opacity:.8}100%{opacity:0;transform:scale(1.09)}}
-.scratch.is-done canvas{opacity:0;pointer-events:none}
+.scratch-lip{pointer-events:none}
+.scratch.is-done canvas{opacity:0;pointer-events:none;transition:opacity .55s ease .4s}
 .card-count{display:flex}
 .card-count div{min-width:74px;padding:0 10px}
 .card-count div+div{border-left:1px solid #cbb994}
