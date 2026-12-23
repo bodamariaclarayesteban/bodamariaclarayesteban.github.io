@@ -13,214 +13,203 @@ const music=new Audio('song.mp3?v=3');music.loop=true;music.preload='none';music
 const startMusic=e=>{if(e&&e.target===musicBtn)return;music.play().catch(()=>{})};
 // Respaldo: si el navegador no deja sonar la canción al abrir el sobre, empieza con la siguiente interacción
 const musicFallback=()=>{['click','pointerdown','keydown','touchend'].forEach(e=>document.addEventListener(e,startMusic));music.addEventListener('play',()=>['click','pointerdown','keydown','touchend'].forEach(e=>document.removeEventListener(e,startMusic)),{once:true})};
-// Sobre de bienvenida: al abrirlo suena la canción y se muestra la página
+// Bienvenida: el sobre ocupa toda la pantalla, la solapa se levanta y aparece la tarjeta.
+// Al raspar el óvalo se descubre la foto y salen los datos uno a uno; el botón lleva a la página
 const envIntro=document.getElementById('envIntro');
 if(envIntro){
-  const envBtn=document.getElementById('envBtn');
-  lockScroll();
-  const lite=isTouch||window.innerWidth<=600; // celular: menos pétalos y menos franjas en la solapa
-  const petals=envIntro.querySelector('.env-petals');
-  const kinds=['','','leaf','gold','','leaf','leaf2',''];
-  for(let i=0;i<(lite?18:40);i++){const p=document.createElement('span');const k=kinds[i%kinds.length];p.className='env-petal'+(k?' '+k:'');p.style.scale=(.7+Math.random()*.6).toFixed(2);p.style.left=Math.random()*100+'%';p.style.animationDuration=(9+Math.random()*9)+'s';p.style.animationDelay=(-Math.random()*16)+'s';p.style.setProperty('--dx',(Math.random()*160-80)+'px');p.style.setProperty('--r',(Math.random()*720-360)+'deg');petals.appendChild(p)}
-  // Apertura controlada fotograma a fotograma: aunque el teléfono se salte cuadros o el navegador
-  // no pinte una transición, cada pieza se calcula según el tiempo transcurrido y siempre llega a su sitio.
   const $=sel=>envIntro.querySelector(sel);
-  const envEl=$('.env'),stage=$('.env-stage'),art=$('.env-art'),scene=$('.env-scene'),canvas=$('.env-flap-canvas'),closedFlap=$('.env-closed-flap'),
-        letter=$('.env-card'),body=$('.env-open-body'),pocket=$('.env-open-pocket'),seal=$('.env-seal'),
-        sealL=$('.seal-half.l'),sealR=$('.seal-half.r');
-  const clamp=v=>v<0?0:v>1?1:v,prog=(t,a,d)=>clamp((t-a)/d);
-  const easeIO=x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2,easeOut=x=>1-Math.pow(1-x,3),easeSine=x=>.5-.5*Math.cos(Math.PI*x);
+  const envBtn=$('#envBtn'),flap=$('.env-flap'),face=$('.env-flap-face'),shade=$('.env-flap-shade'),shadow=$('.env-shadow'),
+        pocket=$('.env-pocket'),liner=$('.env-liner'),seal=$('.env-seal'),card=$('.env-paper'),box=$('.card-in'),frameSvg=$('.card-frame'),
+        scratch=$('.scratch'),coat=$('.scratch canvas'),dust=$('.card-dust'),enter=$('.card-enter');
+  lockScroll();
+  const clamp=v=>v<0?0:v>1?1:v,prog=(t,a,d)=>clamp((t-a)/d),easeSine=x=>.5-.5*Math.cos(Math.PI*x);
+  const dpr=Math.min(window.devicePixelRatio||1,2);
+  const paper=new Image();paper.src='INVITACION/papel-verde.webp';
+  const canvasCtx=(c,w,h,r)=>{c.width=Math.round(w*r);c.height=Math.round(h*r);c.style.width=w+'px';c.style.height=h+'px';const g=c.getContext('2d');g.scale(r,r);return g};
 
-  // ---- Solapa de papel ----
-  // Medidas en píxeles del arte (ancho 1152): la bisagra está en y=530 y la solapa mide 517 de largo
-  const AW=1152,HINGE=530,LEN=517;
-  // Contorno de la solapa cerrada (en % de SOBRE CERRADO.png)
-  const SHAPE=[[0,0],[100,0],[100,.94],[99.21,.94],[98.6,5.18],[97.9,9.65],[97.2,13.06],[96.42,15.29],[95.28,16.71],[93.01,18.94],[52.45,59.65],[51.31,60.59],[50,61.18],[48.69,60.59],[47.55,59.65],[6.99,18.94],[4.72,16.71],[3.58,15.29],[2.8,13.06],[2.1,9.65],[1.4,5.18],[.79,.94],[0,.94]];
-  const sheet=()=>{const c=document.createElement('canvas');c.width=AW;c.height=LEN;return c};
-  const silhouette=src=>{const c=sheet(),g=c.getContext('2d');g.drawImage(src,0,0);g.globalCompositeOperation='source-in';g.fillStyle='#1d1c0e';g.fillRect(0,0,AW,LEN);return c};
-  // Sombra de la solapa ya difuminada: se dibuja estirada, sin calcular desenfoques en cada cuadro
-  const PAD=60,softShadow=src=>{
-    const c=document.createElement('canvas');c.width=(AW+PAD*2)/4;c.height=(LEN+PAD*2)/4;
-    const g=c.getContext('2d');g.shadowColor='rgba(48,45,25,1)';g.shadowBlur=11;g.shadowOffsetX=2000;
-    g.drawImage(src,PAD/4-2000,PAD/4,AW/4,LEN/4);return c;
+  // ---- Sobre ----
+  // Todo se dibuja a la medida de la pantalla: así no se deforma ni en celular ni en computadora
+  let W=0,H=0,tipY=0;
+  const drawEnvelope=()=>{
+    W=envIntro.clientWidth;H=envIntro.clientHeight;if(!W||!H)return;
+    const wide=W>H,sh=H*(wide?.12:.25),tip=H*(wide?.6:.555),r=Math.min(W*.09,64);
+    // Punta redondeada: cuánto sube respecto al vértice
+    const half=Math.atan(W/2/(tip-sh));tipY=tip-r*(1/Math.sin(half)-1);
+    const fill=g=>{if(paper.naturalWidth){const p=g.createPattern(paper,'repeat');if(p.setTransform)p.setTransform(new DOMMatrix().scale(.8));return p}return '#a4ab88'};
+    const flapPath=g=>{g.beginPath();g.moveTo(-4,-4);g.lineTo(W+4,-4);g.lineTo(W+4,sh);g.arcTo(W/2,tip,-4,sh,r);g.lineTo(-4,sh);g.closePath()};
+    // Cuerpo: dos lados que forman la boca del sobre y la pieza de abajo encima
+    const g=canvasCtx(pocket,W,H,dpr),tex=fill(g),mouth=tip-H*.07;
+    // La punta de la pieza de abajo monta sobre el vértice de la boca, descontando su redondeo
+    const apex=mouth-H*.014-r*.9*(1/Math.sin(Math.atan(W/2/(H*.9-mouth)))-1);
+    const piece=path=>{
+      g.save();g.shadowColor='rgba(48,45,25,.42)';g.shadowBlur=12*dpr;g.shadowOffsetY=-1*dpr;path();g.fillStyle=tex;g.fill();g.restore();
+      path();g.strokeStyle='rgba(240,243,215,.6)';g.lineWidth=1.3;g.stroke();
+    };
+    piece(()=>{g.beginPath();g.moveTo(-4,sh-H*.06);g.lineTo(W/2,mouth);g.lineTo(W+4,sh-H*.06);g.lineTo(W+4,H+4);g.lineTo(-4,H+4);g.closePath()});
+    piece(()=>{g.beginPath();g.moveTo(-4,H*.9);g.arcTo(W/2,apex,W+4,H*.9,r*.9);g.lineTo(W+4,H*.9);g.lineTo(W+4,H+4);g.lineTo(-4,H+4);g.closePath()});
+    const lg=g.createLinearGradient(0,mouth,0,H);lg.addColorStop(0,'rgba(255,255,235,.1)');lg.addColorStop(1,'rgba(50,50,20,.16)');
+    g.globalCompositeOperation='source-atop';g.fillStyle=lg;g.fillRect(0,0,W,H);
+    // Solapa, con un velo oscuro aparte para cambiar la luz mientras gira
+    const fh=Math.ceil(tip),f=canvasCtx(face,W,fh,dpr);
+    flapPath(f);f.fillStyle=fill(f);f.fill();
+    const fg=f.createLinearGradient(0,0,0,tipY);fg.addColorStop(0,'rgba(40,42,18,.12)');fg.addColorStop(.35,'rgba(255,255,235,.06)');fg.addColorStop(1,'rgba(255,255,235,.17)');
+    f.fillStyle=fg;f.fill();f.strokeStyle='rgba(244,247,222,.8)';f.lineWidth=2.4;f.stroke();
+    const d=canvasCtx(shade,W,fh,.5);flapPath(d);d.fillStyle='#26280f';d.fill();
+    // Sombra ya difuminada, a baja resolución: solo se estira, no se recalcula en cada cuadro
+    const q=.25,s=canvasCtx(shadow,W,fh+60,q);
+    s.shadowColor='rgba(38,38,16,1)';s.shadowBlur=20*q;s.shadowOffsetX=W*3*q;s.translate(-W*3,0);flapPath(s);s.fill();
+    flap.style.width=W+'px';flap.style.height=fh+'px';
+    const sz=Math.min(W*.27,H*.17,150);seal.style.width=seal.style.height=sz+'px';seal.style.left=W/2-sz/2+'px';seal.style.top=tipY-sz*.86+'px';
+    pose(0);
   };
-  let faces=null,angle=0,unit=0,dpr=1;
-  const buildFaces=()=>{
-    const closedImg=$('.env-closed'),openImg=$('.env-open-body');
-    if(faces||!closedImg.naturalWidth||!openImg.naturalWidth)return;
-    // Cara exterior (verde). Las dos texturas empiezan en la bisagra (fila 0) y terminan en la punta
-    const out=sheet(),o=out.getContext('2d');
-    o.beginPath();SHAPE.forEach(([x,y],i)=>o[i?'lineTo':'moveTo'](4+x*11.44,y*8.5-3));o.closePath();o.clip();
-    o.drawImage(closedImg,4,-3,1144,850);
-    // Refuerzo del canto de la bisagra para que no asome el forro con el sobre cerrado
-    o.drawImage(closedImg,0,14,1144,8,4,0,1144,12);
-    // Cara interior (el forro con el paisaje)
-    const ins=sheet(),n=ins.getContext('2d');
-    n.setTransform(1,0,0,-1,0,HINGE);n.drawImage(openImg,0,0,AW,1377);
-    faces={out,ins,outDark:silhouette(out),insDark:silhouette(ins),shadow:softShadow(out)};
-    closedFlap.style.visibility='hidden';drawFlap(angle);
+  // a: 0 = cerrada, 1 = levantada del todo. La bisagra es el borde superior de la pantalla
+  const pose=a=>{
+    const th=a*Math.PI/2,P=H*2,c=Math.cos(th),s=Math.sin(th),k=P/(P-tipY*s);
+    flap.style.transform='perspective('+P+'px) rotateX('+(a*90).toFixed(3)+'deg)';
+    flap.style.visibility=a>=1?'hidden':'';
+    shade.style.opacity=(.34*s*s).toFixed(3);
+    // La sombra se separa de la punta y se suaviza cuanto más se levanta el papel
+    shadow.style.transform='translate3d(0,'+(4+H*.012*s)+'px,0) scale('+(1+.03*s)+','+(c*k+.13*s*c+.02*s).toFixed(4)+')';
+    shadow.style.opacity=(.5-.22*s)*clamp((1-a)*5);
+    liner.style.setProperty('--dim',(.5*(1-s)).toFixed(3));
   };
-  // angle: 0 = cerrada, PI = completamente abierta
-  const drawFlap=a=>{
-    angle=a;if(!faces||!unit)return;
-    const g=canvas.getContext('2d'),W=unit,px=W/AW,L=LEN*px;
-    g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,canvas.width,canvas.height);g.setTransform(dpr,0,0,dpr,0,0);
-    const cx=W*.75,hy=W*.72,vy=hy+W*.22,cam=W*2.6;
-    const N=lite?48:72,ds=L/N,bend=.75*Math.sin(a),strips=[];
-    let y=0,z=0;
-    const project=(py,pz)=>{const k=cam/(cam-pz);return{k,y:vy+(hy+py-vy)*k}};
-    for(let i=0;i<N;i++){
-      // La punta va un poco rezagada respecto a la bisagra: así se curva como el papel
-      const phi=a-bend*Math.pow((i+.5)/N,1.4),y1=y+Math.cos(phi)*ds,z1=z+Math.sin(phi)*ds;
-      strips.push({i,phi,z:(z+z1)/2,p0:project(y,z),p1:project(y1,z1)});
-      y=y1;z=z1;
-    }
-    const tip=strips[N-1].p1,lift=Math.sin(a),sh0=.34*Math.max(0,Math.cos(a)),sy=W*(.011+.05*lift);
-    if(sh0>.01){
-      const len=tip.y-hy,sc=len/LEN,kw=(1+tip.k)/2;
-      g.save();g.globalAlpha=sh0;g.translate(cx,hy+sy);g.scale(px*kw,sc);
-      g.drawImage(faces.shadow,-AW/2-PAD,-PAD,AW+PAD*2,LEN+PAD*2);g.restore();
-    }
-    strips.sort((m,n)=>m.z-n.z);
-    const sh=LEN/N;
-    for(const s of strips){
-      const front=Math.cos(s.phi)>0,k=(s.p0.k+s.p1.k)/2,w=W*k,x=cx-w/2;
-      // Cada franja se ajusta a píxeles enteros de pantalla para que no queden rayas entre ellas
-      const y0=Math.round(Math.min(s.p0.y,s.p1.y)*dpr),y1=Math.max(Math.round(Math.max(s.p0.y,s.p1.y)*dpr),y0+1);
-      const top=y0/dpr,h=(y1-y0)/dpr,flip=s.p1.y<s.p0.y;
-      // Luz desde arriba: la cara exterior se oscurece al levantarse y el forro se aclara al recostarse
-      const dark=front?.3*Math.sin(s.phi):.34*(1-Math.abs(Math.cos(s.phi)));
-      const paint=(img,alpha)=>{
-        g.save();g.globalAlpha=alpha;
-        g.translate(x,flip?top+h:top);if(flip)g.scale(1,-1);
-        g.drawImage(img,0,s.i*sh,AW,sh,0,0,w,h);g.restore();
-      };
-      paint(front?faces.out:faces.ins,1);
-      if(dark>.01)paint(front?faces.outDark:faces.insDark,dark);
-    }
-    // Con el sobre cerrado se recorta el borde superior del cuerpo para que no se vea el forro por el canto
-    const edge=a<.05?'inset(39.2% -20% -20% -20%)':'';
-    // Abierta del todo se usa la imagen del sobre abierto, que ya trae la solapa, y el lienzo se retira
-    const opened=a>=Math.PI;canvas.style.visibility=opened?'hidden':'';
-    body.style.clipPath=opened?'none':a<.05?'inset(39.2% 0 0 0)':'';pocket.style.clipPath=edge;
-    // Pasada la vertical queda detrás de la tarjeta y del bolsillo
-    canvas.style.zIndex=a>Math.PI*.56?1:4;
-  };
-  const sizeFlap=(max=2)=>{
-    unit=art.offsetWidth;dpr=Math.min(window.devicePixelRatio||1,max);
-    canvas.style.width=unit*1.5+'px';canvas.style.height=unit*1.44+'px';
-    canvas.style.left=-unit*.25+'px';canvas.style.top=(unit*HINGE/AW-unit*.72)+'px';
-    canvas.width=Math.round(unit*1.5*dpr);canvas.height=Math.round(unit*1.44*dpr);
-    drawFlap(angle);
-  };
-  sizeFlap();buildFaces();
-  [$('.env-closed'),$('.env-open-body')].forEach(img=>img.addEventListener('load',buildFaces));
-  window.addEventListener('resize',()=>{if(envIntro.isConnected&&!envIntro.classList.contains('is-open'))sizeFlap()});
 
-  // Tiempos (ms desde el toque). La foto sale (letA + letD), se queda quieta medio segundo,
-  // se disuelve en una luz marfil (veil) y de esa luz aparece la página (reveal)
-  // La canción arranca 0,3 s antes que la página (music) para que la primera nota suene justo cuando esta aparece
-  const T={flapA:175,flapD:1265,letA:1090,letD:1520,envA:1230,envD:1345,veil:3130,veilD:900,music:3530,reveal:3830,fadeD:1300,end:5130};
-  let t0=0,clock=0,travel=51.48235,k=1.7,veiled=false,revealed=false,finished=false,raf=0,cam={x:0,y:0,s:1};
-  let songOn=false;
+  // ---- Tarjeta ----
+  const drawFrame=()=>{
+    const w=box.offsetWidth,h=box.offsetHeight;if(!w)return;
+    // Marco con esquinas entrantes; la luz y la sombra corridas 1 px dan el relieve
+    const path=(i,r)=>{const a=i,b=w-i,c=h-i,n=7,q=r+n;return`M${a+q} ${a}H${b-q}v${n}a${r} ${r} 0 0 0 ${r} ${r}h${n}V${c-q}h${-n}a${r} ${r} 0 0 0 ${-r} ${r}v${n}H${a+q}v${-n}a${r} ${r} 0 0 0 ${-r} ${-r}h${-n}V${a+q}h${n}a${r} ${r} 0 0 0 ${r} ${-r}Z`};
+    const d=path(2,16)+path(9,16);
+    frameSvg.setAttribute('viewBox','0 0 '+w+' '+h);
+    frameSvg.innerHTML='<path d="'+d+'" stroke="#fff" transform="translate(1.1 1.1)"/><path d="'+d+'" stroke="#bfae8f"/>';
+  };
+  let sw=0,shh=0,touched=false,uncovered=false,cells=new Set(),total=0,last=null;
+  const GRID=22;
+  const drawCoat=()=>{
+    if(touched)return;
+    sw=scratch.clientWidth;shh=scratch.clientHeight;if(!sw)return;
+    const g=canvasCtx(coat,sw,shh,dpr),w=coat.width,h=coat.height;coat.style.width=coat.style.height=''; // la medida la da el CSS
+    // Escarcha champán: grano al azar con destellos claros
+    const im=g.createImageData(w,h),p=im.data;
+    for(let i=0;i<p.length;i+=4){
+      const n=Math.random(),v=n>.985?48:n<.06?-34:(Math.random()-.5)*30;
+      p[i]=212+v;p[i+1]=192+v;p[i+2]=156+v;p[i+3]=255;
+    }
+    g.putImageData(im,0,0);
+    const l=g.createLinearGradient(0,0,sw,shh);l.addColorStop(0,'rgba(255,250,235,.35)');l.addColorStop(.5,'rgba(255,250,235,0)');l.addColorStop(1,'rgba(120,90,50,.2)');g.fillStyle=l;g.fillRect(0,0,sw,shh);
+    g.fillStyle='#63321b';g.textAlign='center';g.textBaseline='middle';
+    const lines=t('RASPA PARA DESCUBRIR').split(/ (?=PARA|TO )/),fs=Math.max(11,sw*.052);
+    g.font=fs+"px 'Baskervville',serif";if('letterSpacing' in g)g.letterSpacing=fs*.24+'px';
+    lines.forEach((s,i)=>g.fillText(s,sw/2+fs*.12,shh/2+(i-(lines.length-1)/2)*fs*1.7));
+    total=0;for(let y=0;y<GRID;y++)for(let x=0;x<GRID;x++)if(inside(x,y))total++;
+  };
+  const inside=(x,y)=>{const a=(x+.5)/GRID*2-1,b=(y+.5)/GRID*2-1;return a*a+b*b<=1};
+  const rub=(x,y)=>{
+    if(uncovered)return;touched=true;
+    const g=coat.getContext('2d'),r=sw*.105,p=last||{x,y};
+    g.globalCompositeOperation='destination-out';g.lineCap=g.lineJoin='round';g.lineWidth=r*2;g.strokeStyle='#000';
+    g.beginPath();g.moveTo(p.x,p.y);g.lineTo(x+.01,y);g.stroke();
+    // Se cuenta lo descubierto en una cuadrícula, sin leer píxeles (en el celular es lento)
+    const n=Math.max(1,Math.ceil(Math.hypot(x-p.x,y-p.y)/(r*.5)));
+    for(let i=0;i<=n;i++){
+      const cx=p.x+(x-p.x)*i/n,cy=p.y+(y-p.y)*i/n;
+      for(let b=0;b<GRID;b++)for(let a=0;a<GRID;a++)if(inside(a,b)&&Math.hypot((a+.5)/GRID*sw-cx,(b+.5)/GRID*shh-cy)<r)cells.add(b*GRID+a);
+    }
+    last={x,y};
+    const o=scratch.getBoundingClientRect();sprinkle(o.left+x,o.top+y,2,.6);
+    if(cells.size/total>.55)uncover();
+  };
+  const at=e=>{const o=coat.getBoundingClientRect();return[(e.clientX-o.left)*sw/o.width,(e.clientY-o.top)*shh/o.height]};
+  let rubbing=false,strokes=0;
+  coat.addEventListener('pointerdown',e=>{rubbing=true;last=null;try{coat.setPointerCapture(e.pointerId)}catch(x){}rub(...at(e))});
+  coat.addEventListener('pointermove',e=>{if(rubbing)rub(...at(e))});
+  // Quien solo da toques en lugar de raspar también llega a ver la foto
+  const lift=()=>{if(!rubbing)return;rubbing=false;last=null;if(++strokes>=5)uncover()};
+  ['pointerup','pointercancel'].forEach(n=>coat.addEventListener(n,lift));
+  // Teclado y lectores de pantalla (el click del ratón o del dedo llega con detail > 0)
+  scratch.addEventListener('click',e=>{if(e.detail===0)uncover()});
+  const uncover=()=>{
+    if(uncovered)return;uncovered=touched=true;
+    scratch.classList.add('is-done');scratch.setAttribute('aria-label',t('María Clara y Esteban'));card.classList.add('is-on');
+    const o=scratch.getBoundingClientRect();
+    for(let i=0;i<110;i++){const a=Math.random()*Math.PI*2;sprinkle(o.left+o.width/2+Math.cos(a)*o.width/2,o.top+o.height/2+Math.sin(a)*o.height/2,1,1.5)}
+  };
+  // Polvo dorado que cae al raspar
+  let bits=[],dustRaf=0,dg=null;
+  const sprinkle=(x,y,n,force)=>{
+    for(let i=0;i<n;i++)bits.push({x,y,vx:(Math.random()-.5)*2.6*force,vy:(Math.random()-.8)*2*force,s:.7+Math.random()*1.5,l:1,d:.006+Math.random()*.01,c:['#b8925a','#d4b373','#e6d3a8','#9f7159'][i+Math.floor(Math.random()*4)&3]});
+    if(!dustRaf){dustRaf=requestAnimationFrame(fall)}
+  };
+  const fall=()=>{
+    dg.clearRect(0,0,dust.width,dust.height);
+    bits=bits.filter(b=>(b.l-=b.d)>0);
+    for(const b of bits){b.vy+=.035;b.vx*=.985;b.x+=b.vx;b.y+=b.vy;dg.globalAlpha=Math.min(1,b.l*1.6);dg.fillStyle=b.c;dg.beginPath();dg.arc(b.x,b.y,b.s,0,7);dg.fill()}
+    dg.globalAlpha=1;dustRaf=bits.length?requestAnimationFrame(fall):0;
+  };
+  // Cuenta regresiva: la misma de la página
+  const tick=()=>['days','hours','minutes'].forEach(id=>{envIntro.querySelector('[data-c='+id+']').textContent=document.getElementById(id).textContent});
+  tick();const ticker=setInterval(tick,1000);
+
+  // ---- Secuencia ----
+  // Tiempos (ms desde el toque): la solapa se levanta y, antes de que termine, el sobre se funde con la tarjeta
+  const T={flapA:120,flapD:2700,card:2250};
+  let t0=0,clock=0,shown=false,revealed=false,finished=false,songOn=false;
   const startSong=()=>{
     if(songOn)return;songOn=true;
     if(music.currentTime>.05)try{music.currentTime=0}catch(e){}
     music.play().catch(musicFallback);
   };
+  const showCard=()=>{
+    if(shown)return;shown=true;
+    card.classList.add('is-shown');document.body.classList.add('env-card-on');startSong();
+  };
+  const frame=()=>{
+    pose(easeSine(prog(clock,T.flapA,T.flapD)));
+    seal.style.transform='scale('+(1-.06*Math.sin(prog(clock,0,260)*Math.PI))+')';
+    if(clock>=T.card)showCard();
+    // Si el teléfono se traba un instante, la animación sigue donde iba en lugar de dar un salto
+    if(clock<T.flapA+T.flapD)requestAnimationFrame(now=>{clock+=Math.min(Math.max(now-t0,0),100);t0=now;frame()});
+  };
+  const finish=()=>{if(finished)return;finished=true;clearInterval(ticker);cancelAnimationFrame(dustRaf);envIntro.remove()};
   const reveal=()=>{
     if(revealed)return;revealed=true;
     unlockScroll();window.scrollTo(0,0);
-    document.body.classList.remove('env-showing');
-    startSong();
+    document.body.classList.remove('env-showing','env-card-on');startSong();
+    envIntro.classList.add('is-gone');setTimeout(finish,1300);
   };
-  const finish=()=>{
-    if(finished)return;finished=true;cancelAnimationFrame(raf);reveal();
-    envIntro.classList.add('is-gone');envIntro.remove();
-  };
-  // Encuadre: para que la tarjeta salga entera por la boca del sobre, ella sube (up) y el sobre baja (dip);
-  // la escena se reduce lo necesario para que las dos cosas quepan en pantalla y se centren
-  const measure=()=>{
-    const H=art.offsetHeight,r=art.getBoundingClientRect(),vw=envIntro.clientWidth,vh=envIntro.clientHeight;
-    const s=Math.min(1,vh*.96/(H*1.545));
-    cam={s,x:vw/2-(r.left+r.width/2),y:vh/2-(r.top+r.height/2),up:H*.22,dip:H*.22,shift:H*.0525*s};
-    // Se escala respecto al centro del arte (sobre + solapa abierta)
-    envEl.style.transformOrigin='50% '+(envEl.offsetHeight-H/2)+'px';
-  };
-  const frame=t=>{
-    // Sello: se hunde, se parte y los trozos caen
-    const press=Math.sin(prog(t,0,245)*Math.PI),fall=prog(t,165,925),split=easeOut(prog(t,105,420)),so=1-prog(t,585,420);
-    seal.style.transform='translate(-50%,-50%) scale('+(1-.07*press)+')';
-    [[sealL,-1],[sealR,1]].forEach(([el,d])=>{
-      el.style.transform='translate3d('+(d*(9*split+22*fall))+'%,'+(75*fall*fall)+'%,0) rotate('+(d*(7*split+26*fall))+'deg)';
-      el.style.opacity=so;
-    });
-    // La tarjeta sube por la boca del sobre mientras el sobre baja
-    const rise=easeSine(prog(t,T.letA,T.letD)),pd=easeSine(prog(t,T.envA,T.envD));
-    // Encuadre: el sobre se centra mientras se abre
-    const pc=easeIO(prog(t,T.flapA,T.flapD));
-    envEl.style.transform='translate3d('+(cam.x*pc)+'px,'+(cam.y*pc+cam.shift*pd)+'px,0) scale('+(1+(cam.s-1)*pc)+')';
-    // Solapa: gira 180 grados sobre la bisagra
-    const flap=Math.PI*easeSine(prog(t,T.flapA,T.flapD));
-    // Ya abierta no se vuelve a dibujar, para no quitarle fluidez a la tarjeta
-    if(flap!==angle){
-      // En celular se dibuja más ligera mientras gira; al quedar abierta la reemplaza la imagen
-      if(lite&&dpr>1.25&&flap>0&&flap<Math.PI)sizeFlap(1.25);
-      drawFlap(flap);
-    }
-    const dip='translate3d(0,'+cam.dip*pd+'px,0)';
-    [body,pocket,canvas].forEach(el=>{el.style.transform=dip});
-    letter.style.transform='translate3d(0,calc('+(travel*(1-rise))+'% + '+-cam.up*rise+'px),0) scale('+1/k+')';
-    // Luz marfil que cubre la foto mientras se acerca apenas
-    if(t>=T.veil&&!veiled){
-      veiled=true;
-      if(envIntro.animate){
-        $('.env-veil').animate([{opacity:0},{opacity:1}],{duration:T.veilD,easing:'ease-in-out',fill:'forwards'});
-        stage.animate([{transform:'scale(1)'},{transform:'scale(1.05)'}],{duration:T.veilD+300,easing:'ease-in-out',fill:'forwards'});
-      }
-    }
-    // Fundido hacia la página: la página ya está dibujada debajo y solo se desvanece el sobre.
-    // Lo hace el navegador por su cuenta (animate), así no se traba aunque la página esté ocupada
-    if(t>=T.music)startSong();
-    if(t>=T.reveal&&!revealed){
-      reveal();
-      if(envIntro.animate)envIntro.animate([{opacity:1},{opacity:0}],{duration:T.fadeD,easing:'ease-in-out',fill:'forwards'}).onfinish=finish;
-      else finish();
-    }
-    // Si el teléfono se traba un instante, la animación sigue donde iba en lugar de dar un salto
-    raf=requestAnimationFrame(now=>{clock+=Math.min(Math.max(now-t0,0),100);t0=now;frame(clock)});
-  };
-  // Las imágenes se descargan y decodifican antes de abrir; la canción se descarga después para no competir con ellas
-  const imgs=[...envIntro.querySelectorAll('img')];
+  enter.addEventListener('click',reveal);
+
+  // Las imágenes se descargan antes de abrir; la canción después, para no competir con ellas
+  const imgs=[...envIntro.querySelectorAll('img'),paper];
   let ready=false,opening=false;
-  const assets=Promise.all(imgs.map(i=>i.decode?i.decode().catch(()=>{}):null)).then(()=>{ready=true;buildFaces();if(!revealed){music.preload='auto';music.load()}});
+  const drawAll=()=>{if(!opening)drawEnvelope();drawFrame();drawCoat();dg=canvasCtx(dust,envIntro.clientWidth,envIntro.clientHeight,dpr)};
+  drawAll();
+  const assets=Promise.all(imgs.map(i=>i.decode?i.decode().catch(()=>{}):null)).then(()=>{ready=true;drawAll();envIntro.classList.add('is-ready');if(!songOn){music.preload='auto';music.load()}});
+  setTimeout(()=>envIntro.classList.add('is-ready'),2500);
+  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{drawFrame();drawCoat()});
+  document.addEventListener('langchange',()=>{if(!finished){drawFrame();drawCoat()}});
+  window.addEventListener('resize',()=>{if(!finished)drawAll()});
+  if('ResizeObserver' in window)new ResizeObserver(()=>{drawFrame();if(scratch.clientWidth!==sw||scratch.clientHeight!==shh)drawCoat()}).observe(box);
   const openEnvelope=()=>{
     if(opening)return;opening=true;
     // iPhone solo deja sonar audio que se inició en un toque: se inicia y se pausa al instante (sin sonido)
-    // para desbloquearlo, y suena de verdad cuando aparece la página
+    // para desbloquearlo, y suena de verdad cuando aparece la tarjeta
     music.play().catch(()=>{});music.pause();
     if(ready)startOpening();else Promise.race([assets,new Promise(r=>setTimeout(r,1500))]).then(startOpening);
   };
   const startOpening=()=>{
     if(envIntro.classList.contains('is-open'))return;
-    envIntro.classList.add('is-open');envBtn.setAttribute('aria-expanded','true');
-    envIntro.style.transition='none';
-    travel=parseFloat(getComputedStyle(letter).getPropertyValue('--travel'))||51.48;
-    k=parseFloat(getComputedStyle(letter).getPropertyValue('--k'))||1.7;
-    // Se detienen las animaciones de reposo antes de medir
-    stage.style.animation=envEl.style.animation=seal.style.animation='none';
-    sizeFlap();buildFaces();measure();
-    t0=performance.now();frame(0);
-    // Respaldo: si el navegador deja de dibujar (pestaña oculta, ahorro de energía) igual se muestra la página
-    setTimeout(reveal,T.reveal+2000);
-    setTimeout(finish,T.end+2500);
+    envIntro.classList.add('is-ready','is-open');envBtn.setAttribute('aria-expanded','true');envBtn.disabled=true;
+    t0=performance.now();frame();
+    // Respaldo: si el navegador deja de dibujar (pestaña oculta, ahorro de energía) igual aparece la tarjeta
+    setTimeout(()=>{pose(1);showCard()},T.flapA+T.flapD+2000);
   };
   // En pantallas táctiles se abre al levantar el dedo (touchend) y no se espera al "click": algunos teléfonos
   // no generan el click después de haber deslizado el dedo por la pantalla, y el sobre no se abría
   let tx=0,ty=0,moved=false;
   envIntro.addEventListener('touchstart',e=>{const p=e.touches[0];tx=p.clientX;ty=p.clientY;moved=false},{passive:true});
   envIntro.addEventListener('touchmove',e=>{const p=e.touches[0];if(Math.abs(p.clientX-tx)+Math.abs(p.clientY-ty)>14)moved=true},{passive:true});
-  envIntro.addEventListener('touchend',e=>{if(moved||e.touches.length)return;e.preventDefault();openEnvelope()});
+  envIntro.addEventListener('touchend',e=>{if(opening||moved||e.touches.length)return;e.preventDefault();openEnvelope()});
   // Ratón y teclado
   envIntro.addEventListener('click',openEnvelope);
 }else{music.play().catch(musicFallback)}

@@ -183,6 +183,10 @@ const I18N_EN={
   'ESTÁS INVITADO A NUESTRA BODA':'YOU ARE INVITED TO OUR WEDDING',
   'Toca el sello para abrir':'Tap the seal to open',
   'Abrir invitación':'Open invitation',
+  'RASPA PARA DESCUBRIR':'SCRATCH TO REVEAL',
+  'Raspa para descubrir la foto':'Scratch to reveal the photo',
+  'VER LA INVITACIÓN':'VIEW THE INVITATION',
+  'María Clara y Esteban':'María Clara and Esteban',
   // Textos dinámicos y accesibilidad
   '♪ Reproducir canción':'♪ Play song',
   '♪ Pausar canción':'♪ Pause song',
