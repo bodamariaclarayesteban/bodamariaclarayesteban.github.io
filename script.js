@@ -20,7 +20,7 @@ if(envIntro){
   const $=sel=>envIntro.querySelector(sel);
   const envBtn=$('#envBtn'),flap=$('.env-flap'),face=$('.env-flap-face'),shade=$('.env-flap-shade'),shadow=$('.env-shadow'),
         pocket=$('.env-pocket'),liner=$('.env-liner'),seal=$('.env-seal'),card=$('.env-paper'),box=$('.card-in'),frameSvg=$('.card-frame'),
-        scratch=$('.scratch'),coat=$('.scratch-foil'),lip=$('.scratch-lip'),dust=$('.card-dust'),enter=$('.card-enter');
+        scratch=$('.scratch'),coat=$('.scratch-foil'),lip=$('.scratch-lip'),film=$('.scratch-film'),dust=$('.card-dust'),enter=$('.card-enter');
   lockScroll();
   const clamp=v=>v<0?0:v>1?1:v,prog=(t,a,d)=>clamp((t-a)/d),easeSine=x=>.5-.5*Math.cos(Math.PI*x);
   const dpr=Math.max(1,Math.min(window.devicePixelRatio||1,2)); // nunca menos de 1: con el zoom alejado se vería borroso
@@ -59,7 +59,7 @@ if(envIntro){
     const q=.25,s=canvasCtx(shadow,W,fh+60,q);
     s.shadowColor='rgba(38,38,16,1)';s.shadowBlur=20*q;s.shadowOffsetX=W*3*q;s.translate(-W*3,0);flapPath(s);s.fill();
     flap.style.width=W+'px';flap.style.height=fh+'px';
-    const sz=Math.min(W*.27,H*.17,150);seal.style.width=seal.style.height=sz+'px';seal.style.left=W/2-sz/2+'px';seal.style.top=tipY-sz*.86+'px';
+    const sz=Math.min(W*.42,H*.25,230);seal.style.width=seal.style.height=sz+'px';seal.style.left=W/2-sz/2+'px';seal.style.top=tipY-sz*.76+'px';
     pose(0);
   };
   // a: 0 = cerrada, 1 = levantada del todo. La bisagra es el borde superior de la pantalla
@@ -83,15 +83,17 @@ if(envIntro){
     frameSvg.setAttribute('viewBox','0 0 '+w+' '+h);
     frameSvg.innerHTML='<path d="'+d+'" stroke="#fff" transform="translate(1.1 1.1)"/><path d="'+d+'" stroke="#bfae8f"/>';
   };
-  let sw=0,shh=0,touched=false,uncovered=false,cells=new Set(),total=0,last=null;
-  const GRID=22;
+  let sw=0,shh=0,touched=false,uncovered=false,wear=new Float32Array(26*26),total=0,last=null;
+  const GRID=26,DONE=.8; // cada celda acumula desgaste; se da por raspada al llegar a DONE
   const drawCoat=()=>{
     if(touched)return;
     sw=scratch.clientWidth;shh=scratch.clientHeight;if(!sw)return;
     // Debajo de la lámina va una copia oscura que se raspa un poco menos: asoma por el borde como su grosor y su sombra
     const u=canvasCtx(lip,sw,shh,dpr);u.fillStyle='rgba(52,34,12,.62)';u.fillRect(0,0,sw,shh);
+    // Y sobre la foto, un residuo dorado translúcido que se va limpiando de a poco con cada pasada
+    const v=canvasCtx(film,sw,shh,dpr);v.fillStyle='rgba(203,178,130,.86)';v.fillRect(0,0,sw,shh);
     const g=canvasCtx(coat,sw,shh,dpr);
-    [coat,lip].forEach(c=>{c.style.width=c.style.height=''}); // la medida la da el CSS
+    [coat,lip,film].forEach(c=>{c.style.width=c.style.height=''}); // la medida la da el CSS
     // Lámina metálica champán: bandas de luz, trama fina de seguridad y grano
     const l=g.createLinearGradient(0,shh*.1,sw,shh*.9);
     [[0,'#b89a63'],[.16,'#dcc593'],[.3,'#f0dfb8'],[.42,'#cfb27a'],[.58,'#c2a269'],[.7,'#ecd9ae'],[.84,'#cdb07a'],[1,'#a98a55']].forEach(([p,c])=>l.addColorStop(p,c));
@@ -105,7 +107,7 @@ if(envIntro){
     const n=document.createElement('canvas');n.width=coat.width;n.height=coat.height;
     const m=n.getContext('2d'),im=m.createImageData(n.width,n.height),p=im.data;
     for(let i=0;i<p.length;i+=4){const r=Math.random(),w=r>.5;p[i]=w?255:70;p[i+1]=w?246:48;p[i+2]=w?220:18;p[i+3]=r>.99?150:Math.random()*38}
-    m.putImageData(im,0,0);g.drawImage(n,0,0,sw,shh);
+    m.putImageData(im,0,0);g.drawImage(n,0,0,sw,shh);v.globalCompositeOperation='source-atop';v.drawImage(n,0,0,sw,shh);
     // Canto: luz arriba y sombra abajo, como una pieza con relieve
     const e=g.createLinearGradient(0,0,0,shh);e.addColorStop(0,'rgba(255,250,232,.85)');e.addColorStop(.45,'rgba(255,250,232,0)');e.addColorStop(.55,'rgba(96,66,26,0)');e.addColorStop(1,'rgba(96,66,26,.5)');
     g.strokeStyle=e;g.lineWidth=4;g.beginPath();g.ellipse(sw/2,shh/2,sw/2,shh/2,0,0,Math.PI*2);g.stroke();
@@ -116,22 +118,25 @@ if(envIntro){
     total=0;for(let y=0;y<GRID;y++)for(let x=0;x<GRID;x++)if(inside(x,y))total++;
   };
   const inside=(x,y)=>{const a=(x+.5)/GRID*2-1,b=(y+.5)/GRID*2-1;return a*a+b*b<=1};
-  // La yema del dedo son muchos puntos de contacto: los del centro casi siempre raspan y los del borde
-  // solo a ratos. Así quedan vetas en la dirección del trazo, orillas rotas y restos para la segunda pasada
-  const tips=Array.from({length:104},(_,i)=>{const d=Math.sqrt((i+.5)/104)*1.1,a=i*2.39996;return{x:Math.cos(a)*d,y:Math.sin(a)*d,d,w:d<.6?.12+Math.random()*.1:.03+Math.random()*.075,on:Math.random()<.6,left:Math.random()*9}});
-  const scrape=(x0,y0,x1,y1,r)=>{
-    const g=coat.getContext('2d'),u=lip.getContext('2d');
-    g.globalCompositeOperation=u.globalCompositeOperation='destination-out';
+  // La uña son muchos puntos de contacto que raspan a ratos: la primera pasada levanta casi toda la lámina pero deja
+  // vetas y residuo, y la segunda limpia. Las vetas siguen la dirección del trazo
+  const tips=Array.from({length:46},(_,i)=>{const d=Math.sqrt((i+.5)/46)*1.08,a=i*2.39996;return{x:Math.cos(a)*d,y:Math.sin(a)*d,d,w:.05+Math.random()*.06,on:false,left:0}});
+  const soft=document.createElement('canvas');soft.width=soft.height=64;
+  {const g=soft.getContext('2d'),l=g.createRadialGradient(32,32,0,32,32,32);l.addColorStop(0,'rgba(0,0,0,1)');l.addColorStop(.6,'rgba(0,0,0,.8)');l.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=l;g.fillRect(0,0,64,64)}
+  const scrape=(x0,y0,x1,y1,r,press=1)=>{
+    const g=coat.getContext('2d'),u=lip.getContext('2d'),v=film.getContext('2d');
+    g.globalCompositeOperation=u.globalCompositeOperation=v.globalCompositeOperation='destination-out';
     g.lineCap=u.lineCap='round';g.strokeStyle=u.strokeStyle='#000';
     const len=Math.hypot(x1-x0,y1-y0);
     for(const q of tips){
-      if((q.left-=len)<=0){q.on=Math.random()>(q.d<.6?.08:q.d<.85?.38:.72);q.left=r*(.12+Math.random()*(q.on?1.5:.9))}
+      if((q.left-=len)<=0){q.on=Math.random()<(q.d<.6?.74:q.d<.85?.56:.32)*press;q.left=r*(.2+Math.random()*(q.on?2.2:1.3))}
       if(!q.on)continue;
-      const a=x0+q.x*r,b=y0+q.y*r,c=x1+q.x*r+.01,d=y1+q.y*r,w=q.w*r*2;
+      const a=x0+q.x*r,b=y0+q.y*r,c=x1+q.x*r+.01,d=y1+q.y*r,w=q.w*r*2*1.25;
       g.lineWidth=w;g.beginPath();g.moveTo(a,b);g.lineTo(c,d);g.stroke();
       // Corrida hacia abajo y a la derecha: la lámina proyecta su sombra sobre la foto
-      u.lineWidth=Math.max(.6,w-1.1);u.beginPath();u.moveTo(a+.9,b+1.3);u.lineTo(c+.9,d+1.3);u.stroke();
+      u.lineWidth=w+.5;u.beginPath();u.moveTo(a+.7,b+1);u.lineTo(c+.7,d+1);u.stroke();
     }
+    v.globalAlpha=Math.min(1,.62*len/r*press);v.drawImage(soft,x1-r*1.1,y1-r*1.1,r*2.2,r*2.2);v.globalAlpha=1;
   };
   // Virutas: se quedan a los lados del trazo y la siguiente pasada las barre
   const crumbs=(x0,y0,x1,y1,r)=>{
@@ -146,47 +151,78 @@ if(envIntro){
       g.fillStyle=['#e9d5a6','#c9ab72','#a88752','#f4e7c6'][Math.floor(Math.random()*4)];chip();g.restore();
     }
   };
+  const covered=()=>{let n=0;for(let b=0;b<GRID;b++)for(let a=0;a<GRID;a++)if(wear[b*GRID+a]>=DONE&&inside(a,b))n++;return n/total};
+  let speed=0,lastT=0,moved2=0;
   const rub=(x,y)=>{
     if(uncovered)return;
     if(!touched){touched=true;scratch.classList.add('is-touched')}
-    const p=last||{x,y},dist=Math.hypot(x-p.x,y-p.y);
-    if(last&&dist<1.5)return;
-    // Rápido se raspa más angosto; despacio, con toda la yema
-    const r=sw*.105*(1-.2*Math.min(1,dist/(sw*.18))),n=Math.max(1,Math.ceil(dist/(r*.45)));
+    const now=performance.now(),p=last||{x,y},dist=Math.hypot(x-p.x,y-p.y);
+    if(last&&dist<1.2)return;
+    // Velocidad suavizada, en anchos de óvalo por segundo: al pasar rápido la uña agarra menos
+    const v=dist/sw/Math.max(.008,(now-lastT)/1000);speed+=(Math.min(6,v)-speed)*.3;lastT=now;moved2+=dist;
+    const r=Math.max(13,sw*.072),press=1-.3*clamp((speed-1.2)/4),n=Math.max(1,Math.ceil(dist/(r*.3)));
     for(let i=0;i<n;i++){
       const ax=p.x+(x-p.x)*i/n,ay=p.y+(y-p.y)*i/n,bx=p.x+(x-p.x)*(i+1)/n,by=p.y+(y-p.y)*(i+1)/n;
-      scrape(ax,ay,bx,by,r);
-      // Se cuenta lo descubierto en una cuadrícula, sin leer píxeles (en el celular es lento)
-      for(let b=0;b<GRID;b++)for(let a=0;a<GRID;a++)if(inside(a,b)&&Math.hypot((a+.5)/GRID*sw-bx,(b+.5)/GRID*shh-by)<r*.85)cells.add(b*GRID+a);
+      scrape(ax,ay,bx,by,r,press);
+      // El desgaste se lleva en una cuadrícula, sin leer píxeles (en el celular es lento)
+      const add=.62*dist/n/r*press;
+      for(let b=0;b<GRID;b++)for(let a=0;a<GRID;a++){const h=Math.hypot((a+.5)/GRID*sw-bx,(b+.5)/GRID*shh-by);if(h<r*1.15)wear[b*GRID+a]+=add}
     }
     crumbs(p.x,p.y,x,y,r);
-    last={x,y};
-    if(cells.size/total>.58)uncover();
+    last={x,y};hiss(speed);
+    if(covered()>=.84)uncover();
   };
+  // Roce suave de la uña: ruido filtrado que sube con la velocidad. Si la canción está en pausa, no suena
+  let ac=null,gain=null,quiet=0;
+  const wakeSound=()=>{
+    try{
+      if(ac){if(ac.state==='suspended')ac.resume().catch(()=>{});return}
+      const C=window.AudioContext||window.webkitAudioContext;if(!C)return;
+      ac=new C();const len=ac.sampleRate,buf=ac.createBuffer(1,len,len),d=buf.getChannelData(0);
+      for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*(Math.random()<.35?1:.45);
+      const s=ac.createBufferSource(),f=ac.createBiquadFilter();s.buffer=buf;s.loop=true;f.type='bandpass';f.frequency.value=3400;f.Q.value=.7;
+      gain=ac.createGain();gain.gain.value=0;s.connect(f);f.connect(gain);gain.connect(ac.destination);s.start();
+    }catch(e){ac=null}
+  };
+  let buzz=0;
+  const hiss=v=>{
+    const now=performance.now();
+    // En Android, además, un cosquilleo muy corto mientras se raspa
+    if(now-buzz>70&&navigator.vibrate){buzz=now;try{navigator.vibrate(4)}catch(e){}}
+    if(!gain||music.paused)return;
+    gain.gain.setTargetAtTime(.012+.045*clamp(v/4),ac.currentTime,.02);
+    clearTimeout(quiet);quiet=setTimeout(hush,70);
+  };
+  const hush=()=>{if(gain)gain.gain.setTargetAtTime(0,ac.currentTime,.04)};
   // Lo que falta se desprende en pedazos, de lo más cercano al último trazo hacia afuera
   const flake=()=>{
     const from=last||{x:sw/2,y:shh/2},rest=[];
-    for(let b=0;b<GRID;b++)for(let a=0;a<GRID;a++)if(!cells.has(b*GRID+a)){const x=(a+.5)/GRID*sw,y=(b+.5)/GRID*shh;rest.push({x,y,k:Math.hypot(x-from.x,y-from.y)+Math.random()*sw*.25})}
+    for(let b=0;b<GRID;b++)for(let a=0;a<GRID;a++)if(wear[b*GRID+a]<DONE*1.6){const x=(a+.5)/GRID*sw,y=(b+.5)/GRID*shh;rest.push({x,y,k:Math.hypot(x-from.x,y-from.y)+Math.random()*sw*.25})}
     rest.sort((m,n)=>m.k-n.k);
     const t1=performance.now(),count=rest.length;let done=0;
     const step=now=>{
-      const upto=Math.ceil(count*clamp((now-t1)/620));
-      for(;done<upto;done++){const c=rest[done];scrape(c.x,c.y,c.x+(Math.random()-.5)*sw*.08,c.y+(Math.random()-.5)*sw*.05,sw*.05)}
+      const upto=Math.ceil(count*clamp((now-t1)/800));
+      for(;done<upto;done++){const c=rest[done];const dx=(Math.random()-.5)*sw*.12,dy=(Math.random()-.5)*sw*.06;for(let k=0;k<2;k++)scrape(c.x-dx,c.y-dy,c.x+dx,c.y+dy,sw*.05,1.3)}
       if(done<count)requestAnimationFrame(step);
     };
     requestAnimationFrame(step);
   };
   const at=e=>{const o=coat.getBoundingClientRect();return[(e.clientX-o.left)*sw/o.width,(e.clientY-o.top)*shh/o.height]};
-  let rubbing=false,strokes=0;
-  coat.addEventListener('pointerdown',e=>{rubbing=true;last=null;try{coat.setPointerCapture(e.pointerId)}catch(x){}rub(...at(e))});
+  let rubbing=false,taps=0,idle=0;
+  coat.addEventListener('pointerdown',e=>{if(uncovered)return;wakeSound();clearTimeout(idle);rubbing=true;last=null;moved2=0;speed=0;lastT=performance.now();try{coat.setPointerCapture(e.pointerId)}catch(x){}rub(...at(e))});
   coat.addEventListener('pointermove',e=>{if(!rubbing)return;const all=e.getCoalescedEvents?e.getCoalescedEvents():[];(all.length?all:[e]).forEach(q=>rub(...at(q)))});
-  // Quien solo da toques en lugar de raspar también llega a ver la foto
-  const lift=()=>{if(!rubbing)return;rubbing=false;last=null;if(++strokes>=5)uncover()};
+  const lift=()=>{
+    if(!rubbing)return;rubbing=false;last=null;hush();if(uncovered)return;
+    // Quien solo da toques, sin arrastrar, también llega a ver la foto. Los trazos cortos no cuentan como toque
+    if(moved2<8&&++taps>=6)return uncover();
+    // Si ya descubrió casi todo y se detiene, lo que queda se desprende solo
+    idle=setTimeout(()=>{if(!rubbing&&covered()>=.62)uncover()},1800);
+  };
   ['pointerup','pointercancel'].forEach(n=>coat.addEventListener(n,lift));
   // Teclado y lectores de pantalla (el click del ratón o del dedo llega con detail > 0)
   scratch.addEventListener('click',e=>{if(e.detail===0)uncover()});
   const uncover=()=>{
-    if(uncovered)return;uncovered=touched=true;flake();
+    if(uncovered)return;uncovered=touched=true;hush();flake();
     scratch.classList.add('is-done');scratch.setAttribute('aria-label',t('María Clara y Esteban'));card.classList.add('is-on');
     // Motas finas que se despegan del borde del óvalo y se apagan cerca de él, sin llegar a los textos
     const o=scratch.getBoundingClientRect(),rx=o.width/2,ry=o.height/2;
@@ -237,7 +273,7 @@ if(envIntro){
     // Si el teléfono se traba un instante, la animación sigue donde iba en lugar de dar un salto
     if(clock<T.flapA+T.flapD)requestAnimationFrame(now=>{clock+=Math.min(Math.max(now-t0,0),100);t0=now;frame()});
   };
-  const finish=()=>{if(finished)return;finished=true;clearInterval(ticker);cancelAnimationFrame(dustRaf);envIntro.remove()};
+  const finish=()=>{if(finished)return;finished=true;clearInterval(ticker);clearTimeout(idle);if(ac)ac.close().catch(()=>{});cancelAnimationFrame(dustRaf);envIntro.remove()};
   const reveal=()=>{
     if(revealed)return;revealed=true;
     unlockScroll();window.scrollTo(0,0);
@@ -261,7 +297,7 @@ if(envIntro){
     if(opening)return;opening=true;
     // iPhone solo deja sonar audio que se inició en un toque: se inicia y se pausa al instante (sin sonido)
     // para desbloquearlo, y suena de verdad cuando aparece la tarjeta
-    music.play().catch(()=>{});music.pause();
+    music.play().catch(()=>{});music.pause();wakeSound();
     if(ready)startOpening();else Promise.race([assets,new Promise(r=>setTimeout(r,1500))]).then(startOpening);
   };
   const startOpening=()=>{

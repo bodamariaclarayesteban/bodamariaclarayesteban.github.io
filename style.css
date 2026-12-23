@@ -366,12 +366,12 @@ body.env-showing .lang-switch{position:fixed}
 /* Antes de tocarla, la lámina brilla cada pocos segundos para invitar a rasparla */
 .env-paper.is-shown .scratch:not(.is-touched):not(.is-done):before{animation:foilSheen 4.2s ease-in-out 1s infinite}
 @keyframes foilSheen{0%{opacity:0;background-position:130% 0}10%{opacity:.9}32%{opacity:.9}42%,100%{opacity:0;background-position:-30% 0}}
-.scratch.is-done:before{animation:photoSheen 1.7s ease-in-out .7s both}
+.scratch.is-done:before{animation:photoSheen 1.7s ease-in-out 1s both}
 .scratch.is-done:after{animation:photoHalo 1.8s cubic-bezier(.2,.6,.3,1) .1s both}
 @keyframes photoSheen{0%{opacity:0;background-position:130% 0}20%,80%{opacity:1}100%{opacity:0;background-position:-30% 0}}
 @keyframes photoHalo{0%{opacity:0;transform:scale(1)}25%{opacity:.8}100%{opacity:0;transform:scale(1.09)}}
-.scratch-lip{pointer-events:none}
-.scratch.is-done canvas{opacity:0;pointer-events:none;transition:opacity .55s ease .4s}
+.scratch-lip,.scratch-film{pointer-events:none}
+.scratch.is-done canvas{opacity:0;pointer-events:none;transition:opacity .6s ease .65s}
 .card-count{display:flex}
 .card-count div{min-width:74px;padding:0 10px}
 .card-count div+div{border-left:1px solid #cbb994}
