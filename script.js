@@ -119,14 +119,20 @@ if(envIntro){
 
   // Tiempos (ms desde el toque). La foto sale (letA + letD), se queda quieta medio segundo,
   // se disuelve en una luz marfil (veil) y de esa luz aparece la página (reveal)
-  const T={flapA:175,flapD:1265,letA:1090,letD:1520,envA:1230,envD:1345,veil:3130,veilD:900,reveal:3830,fadeD:1300,end:5130};
+  // La canción arranca 0,3 s antes que la página (music) para que la primera nota suene justo cuando esta aparece
+  const T={flapA:175,flapD:1265,letA:1090,letD:1520,envA:1230,envD:1345,veil:3130,veilD:900,music:3530,reveal:3830,fadeD:1300,end:5130};
   let t0=0,clock=0,travel=51.48235,k=1.7,veiled=false,revealed=false,finished=false,raf=0,cam={x:0,y:0,s:1};
+  let songOn=false;
+  const startSong=()=>{
+    if(songOn)return;songOn=true;
+    if(music.currentTime>.05)try{music.currentTime=0}catch(e){}
+    music.play().catch(musicFallback);
+  };
   const reveal=()=>{
     if(revealed)return;revealed=true;
     unlockScroll();window.scrollTo(0,0);
     document.body.classList.remove('env-showing');
-    if(music.currentTime>.05)try{music.currentTime=0}catch(e){}
-    music.play().catch(musicFallback);
+    startSong();
   };
   const finish=()=>{
     if(finished)return;finished=true;cancelAnimationFrame(raf);reveal();
@@ -175,6 +181,7 @@ if(envIntro){
     }
     // Fundido hacia la página: la página ya está dibujada debajo y solo se desvanece el sobre.
     // Lo hace el navegador por su cuenta (animate), así no se traba aunque la página esté ocupada
+    if(t>=T.music)startSong();
     if(t>=T.reveal&&!revealed){
       reveal();
       if(envIntro.animate)envIntro.animate([{opacity:1},{opacity:0}],{duration:T.fadeD,easing:'ease-in-out',fill:'forwards'}).onfinish=finish;
