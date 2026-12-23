@@ -8,8 +8,8 @@ let lockY=0;
 const lockScroll=()=>{if(document.body.classList.contains('modal-lock'))return;lockY=window.scrollY||window.pageYOffset;document.body.style.top=-lockY+'px';document.body.classList.add('modal-lock')};
 const unlockScroll=()=>{if(!document.body.classList.contains('modal-lock'))return;document.body.classList.remove('modal-lock');document.body.style.top='';window.scrollTo(0,lockY)};
 const isTouch=window.matchMedia('(hover:none)').matches;
-const music=new Audio('song.mp3?v=2');music.loop=true;music.preload='none';music.setAttribute('playsinline','');
-// song.mp3 ya viene recortado desde el minuto 2:20 de la canción: empieza ahí al instante y, al terminar, se repite desde ahí
+const music=new Audio('song.mp3?v=3');music.loop=true;music.preload='none';music.setAttribute('playsinline','');
+// song.mp3 ya viene recortado desde el 2:15,7 de la canción, justo antes de que entre la frase del piano: empieza ahí al instante y, al terminar, se repite desde ahí
 const startMusic=e=>{if(e&&e.target===musicBtn)return;music.play().catch(()=>{})};
 // Respaldo: si el navegador no deja sonar la canción al abrir el sobre, empieza con la siguiente interacción
 const musicFallback=()=>{['click','pointerdown','keydown','touchend'].forEach(e=>document.addEventListener(e,startMusic));music.addEventListener('play',()=>['click','pointerdown','keydown','touchend'].forEach(e=>document.removeEventListener(e,startMusic)),{once:true})};
