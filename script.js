@@ -23,7 +23,7 @@ if(envIntro){
         scratch=$('.scratch'),coat=$('.scratch canvas'),dust=$('.card-dust'),enter=$('.card-enter');
   lockScroll();
   const clamp=v=>v<0?0:v>1?1:v,prog=(t,a,d)=>clamp((t-a)/d),easeSine=x=>.5-.5*Math.cos(Math.PI*x);
-  const dpr=Math.min(window.devicePixelRatio||1,2);
+  const dpr=Math.max(1,Math.min(window.devicePixelRatio||1,2)); // nunca menos de 1: con el zoom alejado se vería borroso
   const paper=new Image();paper.src='INVITACION/papel-verde.webp';
   const canvasCtx=(c,w,h,r)=>{c.width=Math.round(w*r);c.height=Math.round(h*r);c.style.width=w+'px';c.style.height=h+'px';const g=c.getContext('2d');g.scale(r,r);return g};
 
@@ -116,7 +116,7 @@ if(envIntro){
       for(let b=0;b<GRID;b++)for(let a=0;a<GRID;a++)if(inside(a,b)&&Math.hypot((a+.5)/GRID*sw-cx,(b+.5)/GRID*shh-cy)<r)cells.add(b*GRID+a);
     }
     last={x,y};
-    const o=scratch.getBoundingClientRect();sprinkle(o.left+x,o.top+y,2,.6);
+    const o=scratch.getBoundingClientRect();if(Math.random()<.5)mote(o.left+x,o.top+y,(Math.random()-.5)*16,6+Math.random()*12,.5+Math.random()*.4);
     if(cells.size/total>.55)uncover();
   };
   const at=e=>{const o=coat.getBoundingClientRect();return[(e.clientX-o.left)*sw/o.width,(e.clientY-o.top)*shh/o.height]};
@@ -131,20 +131,30 @@ if(envIntro){
   const uncover=()=>{
     if(uncovered)return;uncovered=touched=true;
     scratch.classList.add('is-done');scratch.setAttribute('aria-label',t('María Clara y Esteban'));card.classList.add('is-on');
-    const o=scratch.getBoundingClientRect();
-    for(let i=0;i<110;i++){const a=Math.random()*Math.PI*2;sprinkle(o.left+o.width/2+Math.cos(a)*o.width/2,o.top+o.height/2+Math.sin(a)*o.height/2,1,1.5)}
+    // Motas finas que se despegan del borde del óvalo y se apagan cerca de él, sin llegar a los textos
+    const o=scratch.getBoundingClientRect(),rx=o.width/2,ry=o.height/2;
+    for(let i=0;i<46;i++){
+      const a=(i+Math.random())/46*Math.PI*2,c=Math.cos(a),s=Math.sin(a),v=10+Math.random()*20;
+      mote(o.left+rx+c*(rx+4),o.top+ry+s*(ry+4),c*v,s*v*.7-4,1.1+Math.random()*1.1,Math.random()*.35);
+    }
   };
-  // Polvo dorado que cae al raspar
-  let bits=[],dustRaf=0,dg=null;
-  const sprinkle=(x,y,n,force)=>{
-    for(let i=0;i<n;i++)bits.push({x,y,vx:(Math.random()-.5)*2.6*force,vy:(Math.random()-.8)*2*force,s:.7+Math.random()*1.5,l:1,d:.006+Math.random()*.01,c:['#b8925a','#d4b373','#e6d3a8','#9f7159'][i+Math.floor(Math.random()*4)&3]});
-    if(!dustRaf){dustRaf=requestAnimationFrame(fall)}
+  // Motas doradas: flotan despacio, titilan y se desvanecen (velocidades en px por segundo, vida en segundos)
+  let bits=[],dustRaf=0,dg=null,dustT=0;
+  const mote=(x,y,vx,vy,life,wait=0)=>{
+    bits.push({x,y,vx,vy,life,t:-wait,s:.5+Math.random()*.9,p:Math.random()*6.3,c:['#c9a45f','#d9bd85','#b8925a'][Math.floor(Math.random()*3)]});
+    if(!dustRaf){dustT=performance.now();dustRaf=requestAnimationFrame(drift)}
   };
-  const fall=()=>{
-    dg.clearRect(0,0,dust.width,dust.height);
-    bits=bits.filter(b=>(b.l-=b.d)>0);
-    for(const b of bits){b.vy+=.035;b.vx*=.985;b.x+=b.vx;b.y+=b.vy;dg.globalAlpha=Math.min(1,b.l*1.6);dg.fillStyle=b.c;dg.beginPath();dg.arc(b.x,b.y,b.s,0,7);dg.fill()}
-    dg.globalAlpha=1;dustRaf=bits.length?requestAnimationFrame(fall):0;
+  const drift=now=>{
+    const dt=Math.min(.05,Math.max(0,(now-dustT)/1000)),slow=Math.exp(-1.5*dt);dustT=now;
+    dg.save();dg.setTransform(1,0,0,1,0,0);dg.clearRect(0,0,dust.width,dust.height);dg.restore();
+    bits=bits.filter(b=>(b.t+=dt)<b.life);
+    for(const b of bits){
+      if(b.t<0)continue;
+      b.vx*=slow;b.vy*=slow;b.x+=b.vx*dt;b.y+=b.vy*dt;
+      dg.globalAlpha=Math.sin(Math.PI*b.t/b.life)*(.6+.3*Math.sin(b.t*7+b.p));
+      dg.fillStyle=b.c;dg.beginPath();dg.arc(b.x,b.y,b.s,0,7);dg.fill();
+    }
+    dg.globalAlpha=1;dustRaf=bits.length?requestAnimationFrame(drift):0;
   };
   // Cuenta regresiva: la misma de la página
   const tick=()=>['days','hours','minutes'].forEach(id=>{envIntro.querySelector('[data-c='+id+']').textContent=document.getElementById(id).textContent});
