@@ -8,11 +8,8 @@ let lockY=0;
 const lockScroll=()=>{if(document.body.classList.contains('modal-lock'))return;lockY=window.scrollY||window.pageYOffset;document.body.style.top=-lockY+'px';document.body.classList.add('modal-lock')};
 const unlockScroll=()=>{if(!document.body.classList.contains('modal-lock'))return;document.body.classList.remove('modal-lock');document.body.style.top='';window.scrollTo(0,lockY)};
 const isTouch=window.matchMedia('(hover:none)').matches;
-const music=new Audio('song.mp3?v=1');music.loop=true;music.preload='none';music.setAttribute('playsinline','');
-// La grabación trae 5 segundos de silencio: siempre empieza en el segundo 5, también cada vez que se repite
-const MUSIC_START=5;
-const skipSilence=()=>{if(!music.seeking&&music.currentTime<MUSIC_START-.05&&music.seekable.length&&music.seekable.end(0)>MUSIC_START)music.currentTime=MUSIC_START};
-['loadedmetadata','playing','timeupdate'].forEach(e=>music.addEventListener(e,skipSilence));
+const music=new Audio('song.mp3?v=2');music.loop=true;music.preload='none';music.setAttribute('playsinline','');
+// song.mp3 ya viene recortado desde el minuto 2:20 de la canción: empieza ahí al instante y, al terminar, se repite desde ahí
 const startMusic=e=>{if(e&&e.target===musicBtn)return;music.play().catch(()=>{})};
 // Respaldo: si el navegador no deja sonar la canción al abrir el sobre, empieza con la siguiente interacción
 const musicFallback=()=>{['click','pointerdown','keydown','touchend'].forEach(e=>document.addEventListener(e,startMusic));music.addEventListener('play',()=>['click','pointerdown','keydown','touchend'].forEach(e=>document.removeEventListener(e,startMusic)),{once:true})};
@@ -128,7 +125,7 @@ if(envIntro){
     if(revealed)return;revealed=true;
     unlockScroll();window.scrollTo(0,0);
     document.body.classList.remove('env-showing');
-    if(Math.abs(music.currentTime-MUSIC_START)>.05)try{music.currentTime=MUSIC_START}catch(e){}
+    if(music.currentTime>.05)try{music.currentTime=0}catch(e){}
     music.play().catch(musicFallback);
   };
   const finish=()=>{
