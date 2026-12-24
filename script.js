@@ -77,11 +77,11 @@ if(envIntro){
   // ---- Tarjeta ----
   const drawFrame=()=>{
     const w=box.offsetWidth,h=box.offsetHeight;if(!w)return;
-    // Marco con esquinas entrantes; la luz y la sombra corridas 1 px dan el relieve
+    // Marco verde macizo con esquinas entrantes: se rellena la franja entre los dos contornos (evenodd)
     const path=(i,r)=>{const a=i,b=w-i,c=h-i,n=7,q=r+n;return`M${a+q} ${a}H${b-q}v${n}a${r} ${r} 0 0 0 ${r} ${r}h${n}V${c-q}h${-n}a${r} ${r} 0 0 0 ${-r} ${r}v${n}H${a+q}v${-n}a${r} ${r} 0 0 0 ${-r} ${-r}h${-n}V${a+q}h${n}a${r} ${r} 0 0 0 ${r} ${-r}Z`};
-    const d=path(2,16)+path(9,16);
+    const d=path(1,16)+path(10,16);
     frameSvg.setAttribute('viewBox','0 0 '+w+' '+h);
-    frameSvg.innerHTML='<path d="'+d+'" stroke="#fff" transform="translate(1.1 1.1)"/><path d="'+d+'" stroke="#bfae8f"/>';
+    frameSvg.innerHTML='<path d="'+d+'"/>';
   };
   let sw=0,shh=0,touched=false,uncovered=false,wear=new Float32Array(26*26),total=0,last=null;
   const GRID=26,DONE=.8; // cada celda acumula desgaste; se da por raspada al llegar a DONE
