@@ -137,14 +137,17 @@ body.modal-lock{position:fixed;left:0;right:0;overflow:hidden}
 .music-btn{position:fixed;right:calc(16px + env(safe-area-inset-right));bottom:calc(16px + env(safe-area-inset-bottom));z-index:1000;padding:10px 14px;border:0;border-radius:999px;background:#6b5b4b;color:#fff;font:14px sans-serif;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.25)}
 /* Selector de idioma (Español / English) */
 .lang-switch{position:absolute;right:calc(17px + env(safe-area-inset-right));top:calc(17px + env(safe-area-inset-top));z-index:50;font-family:'Baskervville',Arial,sans-serif}
-.lang-switch .language{position:static;display:flex;align-items:center;gap:8px;min-height:40px;padding:10px 14px;font:600 12px 'Baskervville',Arial,sans-serif;letter-spacing:.04em;color:#63321b;cursor:pointer}
+.lang-switch .language{position:static;display:flex;align-items:center;gap:8px;min-height:40px;padding:0 15px 0 12px;border-radius:999px;background:#63321b;box-shadow:inset 0 0 0 3px #63321b,inset 0 0 0 4px #c6ccb4b3,0 6px 16px -6px #63321b80;font:400 12px 'Baskervville',Arial,sans-serif;letter-spacing:.16em;color:#f8f4ea;cursor:pointer;transition:background .25s ease}
+.lang-globe{flex:none;width:16px;height:16px;fill:none;stroke:#c6ccb4;stroke-width:1.3}
 .lang-caret{width:7px;height:7px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:translateY(-2px) rotate(45deg);transition:transform .2s}
 .language[aria-expanded="true"] .lang-caret{transform:translateY(2px) rotate(-135deg)}
-.lang-menu{position:absolute;right:0;top:calc(100% + 8px);min-width:150px;margin:0;padding:6px;list-style:none;background:#fff;border-radius:14px;box-shadow:0 8px 28px rgba(0,0,0,.14),0 1px 3px rgba(0,0,0,.08)}
+.lang-menu{position:absolute;right:0;top:calc(100% + 8px);min-width:168px;margin:0;padding:7px;list-style:none;background:#fbf9f4;border:1px solid #c6ccb4;border-radius:16px;box-shadow:0 14px 34px -12px #63321b59}
+.lang-menu li+li{margin-top:3px}
 .lang-menu[hidden]{display:none}
-.lang-menu button{display:block;width:100%;padding:11px 12px;border:0;border-radius:9px;background:none;text-align:left;font:15px 'Baskervville',Arial,sans-serif;color:#63321b;cursor:pointer}
-.lang-menu button[aria-selected="true"]{background:#ebebeb;font-weight:600}
-@media (hover:hover){.lang-menu button:hover{background:#f3f3f3}}
+.lang-menu button{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:42px;padding:0 14px;border:0;border-radius:10px;background:none;text-align:left;font:15px 'Baskervville',Arial,sans-serif;letter-spacing:.03em;color:#63321b;cursor:pointer}
+.lang-menu button[aria-selected="true"]{background:#c6ccb4}
+.lang-menu button[aria-selected="true"]:after{content:'';width:5px;height:10px;margin:-3px 3px 0 12px;border:solid #63321b;border-width:0 1.5px 1.5px 0;transform:rotate(45deg)}
+@media (hover:hover){.lang-menu button:not([aria-selected="true"]):hover{background:#ebe2d2}.lang-switch .language:hover{background:#74402a}}
 .lang-menu button:focus-visible,.language:focus-visible{outline:2px solid #b99782;outline-offset:2px}
 .music-btn .music-icon{display:none}
 /* En celular el botón de música es un círculo pequeño para no tapar el contenido */
@@ -384,13 +387,15 @@ body.env-showing .lang-switch{position:fixed}
 @media (max-width:600px){
   .env-paper{padding-bottom:calc(60px + env(safe-area-inset-bottom))}
   .card-in{height:100%}
-  body.env-card-on .lang-switch{top:calc(39px + env(safe-area-inset-top));right:38px}
-  body.env-card-on .lang-switch .language{background:none;box-shadow:none;padding:10px 6px}
+  body.env-card-on .lang-switch{top:calc(57px + env(safe-area-inset-top));right:37px}
+  body.env-card-on .lang-switch .language{min-height:38px}
   body.env-card-on .music-btn{width:38px;height:38px;bottom:calc(11px + env(safe-area-inset-bottom));font-size:14px}
 }
 /* Celular en horizontal: la foto a la izquierda y los datos a la derecha */
 @media (max-height:500px) and (orientation:landscape){
   .card-in{display:grid;grid-template-columns:auto 1fr;grid-auto-rows:auto;align-content:space-evenly;justify-items:center;column-gap:24px;width:min(100%,680px);height:100%;min-height:300px;padding:22px 34px}
+  body.env-card-on .lang-switch{top:46px;right:calc(max(18px,(100vw - 680px)/2) + 18px)}
+  body.env-card-on .lang-switch .language{min-height:36px}
   .scratch{grid-column:1;grid-row:1/7;align-self:center;width:min(260px,34vw)}
   .card-in>:not(.scratch):not(.card-frame){grid-column:2}
   .card-mono{height:34px}.env-intro .card-names{font-size:22px}.card-count strong{font-size:20px}.card-enter{padding:10px 22px}
