@@ -14,7 +14,7 @@ const startMusic=e=>{if(e&&e.target===musicBtn)return;music.play().catch(()=>{})
 // Respaldo: si el navegador no deja sonar la canción al abrir el sobre, empieza con la siguiente interacción
 const musicFallback=()=>{['click','pointerdown','keydown','touchend'].forEach(e=>document.addEventListener(e,startMusic));music.addEventListener('play',()=>['click','pointerdown','keydown','touchend'].forEach(e=>document.removeEventListener(e,startMusic)),{once:true})};
 // Bienvenida: el sobre ocupa toda la pantalla, la solapa se levanta y aparece la tarjeta.
-// Al raspar el óvalo se descubre la foto y salen los datos uno a uno; el botón lleva a la página
+// Al raspar el recuadro se descubre la foto y salen los datos uno a uno; el botón lleva a la página
 const envIntro=document.getElementById('envIntro');
 if(envIntro){
   const $=sel=>envIntro.querySelector(sel);
@@ -110,14 +110,13 @@ if(envIntro){
     m.putImageData(im,0,0);g.drawImage(n,0,0,sw,shh);v.globalCompositeOperation='source-atop';v.drawImage(n,0,0,sw,shh);
     // Canto: luz arriba y sombra abajo, como una pieza con relieve
     const e=g.createLinearGradient(0,0,0,shh);e.addColorStop(0,'rgba(255,250,232,.85)');e.addColorStop(.45,'rgba(255,250,232,0)');e.addColorStop(.55,'rgba(96,66,26,0)');e.addColorStop(1,'rgba(96,66,26,.5)');
-    g.strokeStyle=e;g.lineWidth=4;g.beginPath();g.ellipse(sw/2,shh/2,sw/2,shh/2,0,0,Math.PI*2);g.stroke();
+    g.strokeStyle=e;g.lineWidth=4;g.strokeRect(0,0,sw,shh);
     g.textAlign='center';g.textBaseline='middle';
     const lines=t('RASPA PARA DESCUBRIR').split(/ (?=PARA|TO )/),fs=Math.max(11,sw*.052);
     g.font=fs+"px 'Baskervville',serif";if('letterSpacing' in g)g.letterSpacing=fs*.24+'px';
     [['rgba(255,250,232,.8)',.8],['#5a2d16',0]].forEach(([c,d])=>{g.fillStyle=c;lines.forEach((s,i)=>g.fillText(s,sw/2+fs*.12,shh/2+d+(i-(lines.length-1)/2)*fs*1.7))});
-    total=0;for(let y=0;y<GRID;y++)for(let x=0;x<GRID;x++)if(inside(x,y))total++;
+    total=GRID*GRID;
   };
-  const inside=(x,y)=>{const a=(x+.5)/GRID*2-1,b=(y+.5)/GRID*2-1;return a*a+b*b<=1};
   // La uña son muchos puntos de contacto que raspan a ratos: la primera pasada levanta casi toda la lámina pero deja
   // vetas y residuo, y la segunda limpia. Las vetas siguen la dirección del trazo
   const tips=Array.from({length:46},(_,i)=>{const d=Math.sqrt((i+.5)/46)*1.08,a=i*2.39996;return{x:Math.cos(a)*d,y:Math.sin(a)*d,d,w:.05+Math.random()*.06,on:false,left:0}});
@@ -151,14 +150,14 @@ if(envIntro){
       g.fillStyle=['#e9d5a6','#c9ab72','#a88752','#f4e7c6'][Math.floor(Math.random()*4)];chip();g.restore();
     }
   };
-  const covered=()=>{let n=0;for(let b=0;b<GRID;b++)for(let a=0;a<GRID;a++)if(wear[b*GRID+a]>=DONE&&inside(a,b))n++;return n/total};
+  const covered=()=>{let n=0;for(let b=0;b<GRID;b++)for(let a=0;a<GRID;a++)if(wear[b*GRID+a]>=DONE)n++;return n/total};
   let speed=0,lastT=0,moved2=0;
   const rub=(x,y)=>{
     if(uncovered)return;
     if(!touched){touched=true;scratch.classList.add('is-touched')}
     const now=performance.now(),p=last||{x,y},dist=Math.hypot(x-p.x,y-p.y);
     if(last&&dist<1.2)return;
-    // Velocidad suavizada, en anchos de óvalo por segundo: al pasar rápido la uña agarra menos
+    // Velocidad suavizada, en anchos de recuadro por segundo: al pasar rápido la uña agarra menos
     const v=dist/sw/Math.max(.008,(now-lastT)/1000);speed+=(Math.min(6,v)-speed)*.3;lastT=now;moved2+=dist;
     const r=Math.max(13,sw*.072),press=1-.3*clamp((speed-1.2)/4),n=Math.max(1,Math.ceil(dist/(r*.3)));
     for(let i=0;i<n;i++){
@@ -170,7 +169,7 @@ if(envIntro){
     }
     crumbs(p.x,p.y,x,y,r);
     last={x,y};hiss(speed);
-    if(covered()>=.84)uncover();
+    if(covered()>=.74)uncover();
   };
   // Roce suave de la uña: ruido filtrado que sube con la velocidad. Si la canción está en pausa, no suena
   let ac=null,gain=null,quiet=0;
@@ -216,7 +215,7 @@ if(envIntro){
     // Quien solo da toques, sin arrastrar, también llega a ver la foto. Los trazos cortos no cuentan como toque
     if(moved2<8&&++taps>=6)return uncover();
     // Si ya descubrió casi todo y se detiene, lo que queda se desprende solo
-    idle=setTimeout(()=>{if(!rubbing&&covered()>=.62)uncover()},1800);
+    idle=setTimeout(()=>{if(!rubbing&&covered()>=.52)uncover()},1800);
   };
   ['pointerup','pointercancel'].forEach(n=>coat.addEventListener(n,lift));
   // Teclado y lectores de pantalla (el click del ratón o del dedo llega con detail > 0)
@@ -224,11 +223,11 @@ if(envIntro){
   const uncover=()=>{
     if(uncovered)return;uncovered=touched=true;hush();flake();
     scratch.classList.add('is-done');scratch.setAttribute('aria-label',t('María Clara y Esteban'));card.classList.add('is-on');
-    // Motas finas que se despegan del borde del óvalo y se apagan cerca de él, sin llegar a los textos
+    // Motas finas que se despegan del borde del recuadro y se apagan cerca de él, sin llegar a los textos
     const o=scratch.getBoundingClientRect(),rx=o.width/2,ry=o.height/2;
     for(let i=0;i<46;i++){
-      const a=(i+Math.random())/46*Math.PI*2,c=Math.cos(a),s=Math.sin(a),v=10+Math.random()*20;
-      mote(o.left+rx+c*(rx+4),o.top+ry+s*(ry+4),c*v,s*v*.7-4,1.1+Math.random()*1.1,Math.random()*.35);
+      const a=(i+Math.random())/46*Math.PI*2,c=Math.cos(a),s=Math.sin(a),k=1/Math.max(Math.abs(c),Math.abs(s)),v=10+Math.random()*20;
+      mote(o.left+rx+c*k*(rx+4),o.top+ry+s*k*(ry+4),c*v,s*v*.7-4,1.1+Math.random()*1.1,Math.random()*.35);
     }
   };
   // Motas doradas: flotan despacio, titilan y se desvanecen (velocidades en px por segundo, vida en segundos)
