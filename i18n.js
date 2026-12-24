@@ -226,7 +226,7 @@ const applyLang=lang=>{
   });
   // Selector de idioma
   const sw=document.querySelector('.lang-switch');
-  if(sw){sw.querySelector('.lang-code').textContent=currentLang.toUpperCase();sw.querySelector('.language').setAttribute('aria-label',currentLang==='en'?'Language':'Idioma');sw.querySelectorAll('[data-lang]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.lang===currentLang)))}
+  if(sw){sw.querySelector('.lang-code').textContent=currentLang==='en'?'ENG':'ES';sw.querySelector('.language').setAttribute('aria-label',currentLang==='en'?'Language':'Idioma');sw.querySelectorAll('[data-lang]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.lang===currentLang)))}
   try{localStorage.setItem('lang',currentLang)}catch(e){}
   document.dispatchEvent(new CustomEvent('langchange',{detail:currentLang}));
 };
